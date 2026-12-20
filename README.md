@@ -9,7 +9,7 @@ A Home screen widget for the Claude app on Android. Type a task, Claude estimate
 1. Tap **Next task** and type what you're about to do.
 2. Claude sets the minutes, from 1 to 120. Nudge the time with **less** and **more** if you disagree.
 3. Tap **Start**. The countdown ticks on your Home screen and a bar of blocks fills up as the time goes.
-4. Tap **I'm finished** before zero and it says **You won!** If the clock runs out it's a loss, and the clock keeps counting so a late finish still records your real time.
+4. Tap **I'm finished** before zero and it says **Made it!** If the clock runs out it's a loss, and the clock keeps counting so a late finish still records your real time.
 
 ## What else it does
 
@@ -50,7 +50,7 @@ The code here runs on Android only, and nobody has tried this on an iPhone yet. 
 
 - Your copy can differ a little from this one, because Claude checks the code and may adjust it.
 - Each new task's estimate is an answer from Claude: up to 30 a day on a phone, counted toward your plan. Tasks you've timed before reuse their time, and past the limit you set the minutes yourself.
-- The bar moves when the phone redraws the widget. The widget asks for that about every 12 seconds while a task runs, so the blocks can be a little behind. The countdown itself ticks every second.
+- The countdown ticks every second. The bar of blocks moves only when the phone redraws the widget, which Android can hold back, so it can stall and then catch up, most of all with Battery Saver on.
 - The widget can't ring or vibrate when time is up.
 - Your counts and history are saved on your phone only. They don't sync, and signing out or deleting the widget clears them.
 - The round pictures load from this repository, so they need a connection the first time.

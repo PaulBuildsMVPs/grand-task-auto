@@ -60,7 +60,7 @@ const WALLS = [{ name: "Blue", K: BLUE },
   wallOf("Beach road", "#6C4E49", "#6C4E49", null, PICS[1]), wallOf("Sunset street", "#6B584B", "#6B584B", null, PICS[2])];   // the person's 2 pictures, darkened: the ground's color is that of their lightest parts
 // The ground of each view: its color, and on it the soft shading or the tiles of the ground that shows.
 // The phone takes minutes to fetch a picture. So all pictures stand in every view, 1 dp and clear where they do not show: then the phone has them before they are needed.
-// still: the whole ground takes the tap that misses a control, and does nothing with it. Else such a tap opens the app, which the person wants to do by themselves. A view with a list cannot stand in a control: there the rows take the tap.
+// still: the ground takes the tap that misses a control and does nothing with it, else it would open the app. A view with a list cannot stand in a control: there the rows take the tap.
 const STAY = action("stay"), ground = (kid, still = true) => Surface({ color: K.ground, contentColor: K.ink, onClick: still ? STAY : null }, Box(WALL.over ? M.fillMaxSize().background(WALL.over) : M.fillMaxSize(),
   PICS.map(p => Image(p, WALL.tiled === p ? M.fillMaxSize() : M.size(1).alpha(0), { contentScale: ContentScale.Crop })), Image(SHEET, M.size(1).alpha(0)), kid));
 const LADDER = [1, 2, 3, 5, 8, 10, 15, 20, 30, 45, 60, 90, 120];   // less and more step along these minutes
@@ -87,7 +87,7 @@ const wrap = (text, size, room) => { const words = text.split(" "), wide = words
   let low = Math.max(...wide), high = room; const n = fill(room).length;
   for (let i = 0; i < 10; i++) { const mid = (low + high) / 2; if (fill(mid).length <= n) high = mid; else low = mid; }
   return fill(high); };
-const STEP = 300000, REST = 4 * 3600000, PAUSE = 1200000;   // a new quote every 5 minutes: pictures ahead may not stand closer together. REST and PAUSE: the rests of the versions before, 4 hours and 20 minutes after an ask that failed. A new task turns them into a day
+const STEP = 300000, REST = 4 * 3600000, PAUSE = 1200000;   // a new quote every 5 minutes: pictures ahead may not stand closer. REST, PAUSE: the rests of the versions before, which a new task turns into a day
 const keep = (map, day) => Object.fromEntries(Object.entries(map ?? {}).filter(([d]) => d > day - 120));   // 120 days of a log by day
 const bump = (log, day, i, by = 1) => { const row = [...(log?.[day] ?? [0, 0])]; row[i] = Math.max(0, row[i] + by); return keep({ ...log, [day]: row }, day); };   // the log by day: [in time, late]
 const oldest = (s, today) => Math.min(today, ...Object.keys({ ...s.log, ...s.spent }).map(Number));
@@ -96,17 +96,19 @@ const settle = (s, now, zone) => (s.phase !== "run" || s.hold || s.late || now <
 // Ends the running task: into the last 20, into the day's time, and as the result that shows. used: seconds, or -1 when it was not finished.
 const close = (s, day, at, won, used) => Object.assign(s, { phase: "idle", hold: 0, late: false, log: won ? bump(s.log, day, 0) : s.log,
   spent: keep({ ...s.spent, [day]: (s.spent?.[day] ?? 0) + (used < 0 ? s.est * 60 : used) }, day),
-  tasks: [[s.task, s.est, used, won ? 1 : 0, day, s.start], ...(s.tasks ?? [])].slice(0, 20),
+  tasks: [[s.task, s.est, used, won ? 1 : 0, day, s.start], ...(s.tasks ?? [])].slice(0, 20), beats: [...(s.beats ?? []), [s.start, Math.min(at, s.end), s.beat || 9e9]].slice(-12),
   last: { task: s.task, est: s.est, start: s.start, end: s.end, at, won, fixed: !won, day, used } });
 // A task comes in, ready to start. by: claude (its estimate), memo (the time it had last), cap (the day's estimates are used up), you.
 const saved = (s, text) => (s.memo ?? []).find(m => m[0].toLowerCase() === text.toLowerCase());
 const backAt = s => { const asked = Array.isArray(s.asked) ? s.asked : []; return Math.max(s.cap ?? 0, asked.length >= 30 ? asked[asked.length - 30] + DAY : 0); };   // when Claude's estimates are back: 24 hours after the first of the last 30, or after the short rest
 const begin = (s, text, est, by, now) => { if (s.last) s.last.fixed = true; Object.assign(s, { phase: "ready", task: text, est, by, wiped: null, view: "main", seed: Math.floor(now / 1000) % 997 }); };
 const ghost = (text, act, m = M, enabled = true) => OutlinedButton(m.height(32), { onClick: action(act), enabled, shape: CircleShape, border: BorderStroke(1, K.line), colors: ButtonDefaults.outlinedButtonColors({ contentColor: K.ink }), contentPadding: PaddingValues({ horizontal: 10 }) }, say(text, 13, FontWeight.Medium));
-// The phone draws a running bar anew once a minute, and when a bar ends. So bars that nobody sees end every 12 seconds or less, and each one makes it draw the picture anew.
-// A picture holds those of its next 5 minutes, till the picture after it. part: the time that is cut into k such steps, so that each end of a part is one of them.
-const pulse = (s, now, part) => { const k = Math.ceil(part / 12000), out = [];
-  for (let q = Math.floor((now - s.start) * k / part) + 1, t; (t = Math.round(s.start + q * part / k)) < Math.min(s.end, now + 330000) + 500 && out.length < 40; q++) out.push(LinearProgressIndicator(M.size(4, 1), { during: [t - 1000, t], color: Color.Transparent, trackColor: Color.Transparent }));
+// The phone draws the bar anew only when a bar in the picture ends, and it may hold such redraws back: with Battery Saver on, an hour takes few of them. So a task plans its steps at Start:
+// 11 or more, 1 a minute or more, and up to 22 while the last hour's count has room. beat: the time between 2 steps. beats: the ended tasks' steps, as [from, to, beat]. ticked: their count in the last hour.
+const ticked = (s, now) => (s.beats ?? []).reduce((n, [a, b, g]) => n + Math.max(0, Math.min(b, now) - Math.max(a, now - 3600000)) / g, 0);
+// At each step a bar that nobody sees ends, and that makes the phone draw the picture anew. A picture holds those of its next 5 minutes, till the picture after it.
+const pulse = (s, now) => { const g = s.beat || (s.end - s.start) / 11, out = [];
+  for (let q = Math.floor((now - s.start) / g) + 1, t; (t = Math.round(s.start + q * g)) < Math.min(s.end, now + 330000) + 500 && out.length < 40; q++) out.push(LinearProgressIndicator(M.size(4, 1), { during: [t - 1000, t], color: Color.Transparent, trackColor: Color.Transparent }));
   return out; };
 // The bar of the wide cell: blocks in a frame. The first is lit at the start, each next one fills from its start edge over its part of the time, and the last is full when the time is up.
 // Before the start the frame says what to press. With no task it stands dimmed, with pale blocks, so that its place is not empty.
@@ -115,13 +117,13 @@ const blockBar = (W, H, s, now) => { const run = s.phase === "run", idle = s.pha
   const round = RoundedCornerShape(H * 0.22), frame = M.size(W, H).background(idle ? Color(0x4D05070D) : WALL.bar ?? "#05070D", round).border(1.5, idle ? Color(0x669BA1AB) : "#9BA1AB", round);
   if (s.phase === "ready") return Box(H >= 32 ? frame.clickable(action("start")) : frame, { contentAlignment: Alignment.Center }, say(fit(W - 20, 13, "Press Start to Play", "Press Start"), 13, FontWeight.Medium, "#8A919C"));   // a tap on the bar starts the task too
   const block = i => { if (idle) return Box(M.size(bw, bh).background(Color(0x1FFFFFFF), RoundedCornerShape(2)));
-    // A block's bar is 1 high, stretched to the block's height. It starts 2 before the block and goes on for a block's width after it: so its round ends and its end mark stay unseen, and it ends when the next block is full, at a step of the pulse.
+    // A block's bar is 1 high, stretched to the block's height, and L long, 50 times the block: it starts 2 before the block, so its round end stays unseen, and it runs so slowly that the phone draws it anew at the steps of the pulse alone.
     // due: the block is full. f: the part of it that shows now.
-    const due = s.start + i * B, f = Math.min(1, (at - due) / B + 1), look = { color: s.late ? OVER : BLOCK, trackColor: Color.Transparent };
-    return Box(M.size(bw, bh).clip(RoundedCornerShape(2)), { contentAlignment: Alignment.Center }, LinearProgressIndicator(M.requiredSize(2 * bw + 4, 1).absoluteOffset(bw / 2, 0).scale(1, bh),
-      live ? { during: [Math.round(due - B - 2 * B / (bw + 1)), Math.round(due + B)], ...look } : { progress: s.late ? 1 : f > 0 ? (2 + f * (bw + 1)) / (2 * bw + 4) : 0, ...look })); };
+    const due = s.start + i * B, f = Math.min(1, (at - due) / B + 1), L = 2 + 50 * (bw + 1), look = { color: s.late ? OVER : BLOCK, trackColor: Color.Transparent };
+    return Box(M.size(bw, bh).clip(RoundedCornerShape(2)), { contentAlignment: Alignment.Center }, LinearProgressIndicator(M.requiredSize(L, 1).absoluteOffset((L - bw) / 2 - 2, 0).scale(1, bh),
+      live ? { during: [Math.round(due - B - 2 * B / (bw + 1)), Math.round(due + 49 * B)], ...look } : { progress: s.late ? 1 : f > 0 ? (2 + f * (bw + 1)) / L : 0, ...look })); };
   const row = Row(frame.padding({ horizontal: inset + 1 }).semantics({ contentDescription: idle ? "The bar of the time, empty with no task" : "Time used, in blocks" }), { verticalAlignment: Alignment.CenterVertically, horizontalArrangement: Arrangement.SpaceBetween }, Array.from({ length: N }, (_, i) => block(i)));
-  return live ? Box(row, pulse(s, now, B)) : row; };
+  return live ? Box(row, pulse(s, now)) : row; };
 
 // The history: 7 or 30 days as a graph (tasks, those in time, their share as a line), the hours by day, then the last 20 tasks. 1 list, so all of it scrolls.
 const historyView = (ctx, s, today) => {
@@ -169,8 +171,8 @@ const recentView = (ctx, s) => { const E = edge(ctx), narrow = ctx.width < 240, 
     memo.length ? LazyColumn(M.weight(1).fillMaxWidth(), itemsIndexed(memo, { key: (i, m) => m[0].toLowerCase() }, row)) : Box(M.weight(1).fillMaxWidth().clickable(STAY), { contentAlignment: Alignment.Center }, say("No recent tasks", 13, FontWeight.Normal, K.soft))), false); };
 
 widget = {
-  // phase: idle, ready (estimated), run. hold: when the clock was paused. late: the bell rang. log and spent: by day. tasks: the last 20. memo: the recent tasks, each with its minutes. wall: the ground that shows. asked: the times of Claude's last 30 estimates. cap: no ask before this time. miss: an ask never came back. asks: the count of the version before.
-  initialState: { phase: "idle", task: "", est: 0, by: "you", start: 0, end: 0, last: null, log: {}, help: null, hold: 0, late: false, spent: {}, tasks: [], view: "main", span: 7, page: 0, face: 0, skip: 0, wiped: null, seed: 0, memo: [], asks: [0, 0], cap: 0, wall: 13, asked: null, miss: 0 },
+  // phase: idle, ready (estimated), run. hold: when the clock was paused. late: the bell rang. log, spent: by day. tasks: the last 20. memo: recent tasks with their minutes. wall: the ground. asked: the times of the last 30 estimates. cap, miss, asks: of the versions before. beat, beats: the bar's steps.
+  initialState: { phase: "idle", task: "", est: 0, by: "you", start: 0, end: 0, last: null, log: {}, help: null, hold: 0, late: false, spent: {}, tasks: [], view: "main", span: 7, page: 0, face: 0, skip: 0, wiped: null, seed: 0, memo: [], asks: [0, 0], cap: 0, wall: 13, asked: null, miss: 0, beat: 0, beats: [] },
   refreshMinutes: 720, leftOut: { small: ["less", "more", "pause", "zero", "history", "back", "span", "older", "later", "face", "cheer", "recent", "pick", "forget", "clearRecent", "wall", "stay"] },
   load(ctx) { Object.assign(ctx.state, settle(ctx.state, ctx.now, ctx.timeZone)); },
   // The clock and the blocks run by themselves. Pictures ahead, 5 minutes apart or more: the bell, a new quote, the time when the estimates are back, and each midnight a new day's count.
@@ -211,7 +213,8 @@ widget = {
     less(ctx) { const s = ctx.state; if (s.phase === "ready") Object.assign(s, { est: [...LADDER].reverse().find(n => n < s.est) ?? s.est, by: "you" }); },
     more(ctx) { const s = ctx.state; if (s.phase === "ready") Object.assign(s, { est: LADDER.find(n => n > s.est) ?? s.est, by: "you" }); },
     // The clock starts, and the task goes to the top of the recent ones with this time.
-    start(ctx) { const s = ctx.state; if (s.phase === "ready") Object.assign(s, { phase: "run", start: ctx.now, end: ctx.now + s.est * 60000, hold: 0, late: false, by: s.by === "cap" ? "you" : s.by,
+    start(ctx) { const s = ctx.state, D = s.est * 60000; if (s.phase === "ready") Object.assign(s, { phase: "run", start: ctx.now, end: ctx.now + D, hold: 0, late: false, by: s.by === "cap" ? "you" : s.by,
+      beat: D / Math.round(Math.max(11, D / 60000, Math.min(D / 15000, 22, 54 - ticked(s, ctx.now)))),
       memo: [[s.task, s.est], ...(s.memo ?? []).filter(m => m[0].toLowerCase() !== s.task.toLowerCase())].slice(0, 30) }); },
     // Stops the clock, and starts it again where it stood.
     pause(ctx) {
@@ -290,7 +293,7 @@ widget = {
         return tight ? Row(m, time, Spacer(M.width(6)), beside(word)) : time; }
       if (ready) { const unit = tight && s.est < 100 && room >= 128 ? (s.by === "claude" ? "min, estimated" : s.by === "memo" ? "min, as before" : "min") : "min";
         return Row(m, say(s.est, heroSize("120", room - 30, most), FontWeight.Bold, K.ink, M.alignByBaseline(), tnum), Spacer(M.width(6)), beside(unit)); }
-      if (last) return Text(room >= 132 ? (last.won ? "You won!" : "Too slow!") : last.won ? "Won!" : "Slow!", m.fillMaxWidth(), { fontWeight: FontWeight.Bold, color: last.won ? GREEN : RED, letterSpacing: 0, maxLines: 1, autoSize: TextAutoSize.StepBased({ minFontSize: 22, maxFontSize: most }) });
+      if (last) return Text(room >= 132 ? (last.won ? "Made it!" : "Too slow!") : last.won ? "Won!" : "Slow!", m.fillMaxWidth(), { fontWeight: FontWeight.Bold, color: last.won ? GREEN : RED, letterSpacing: 0, maxLines: 1, autoSize: TextAutoSize.StepBased({ minFontSize: 22, maxFontSize: most }) });
       const text = ["No task yet", "No task"].find(v => heroSize(v, room, most) >= 28) ?? "Ready";
       return say(text, heroSize(text, room, most), FontWeight.Bold, K.ink, m);
     };
@@ -326,7 +329,7 @@ widget = {
     // Outside the wide cell the bar is a plain one, which the phone moves while the clock runs.
     const plain = LinearProgressIndicator(M.fillMaxWidth().height(12).clip(CircleShape).semantics({ contentDescription: "Time used" }), run && !paused && !late ? { during: [s.start, s.end], color: K.accent, trackColor: K.track }
       : { progress: run ? Math.min(1, Math.max(0, ((s.hold || ctx.now) - s.start) / (s.end - s.start))) : 0, color: late ? RED : K.accent, trackColor: K.track });
-    const bar = run && !paused && !late && !small ? Box(plain, pulse(s, ctx.now, s.end - s.start)) : plain;
+    const bar = run && !paused && !late && !small ? Box(plain, pulse(s, ctx.now)) : plain;
     // Over the main control: less and more before the start, pause and continue after it, and with no task the way to the recent ones.
     const flat = (m, act, on = true, edgeColor = K.line, shape = CircleShape) => m.height(32).alpha(on ? 1 : 0.45).clip(shape).background(K.box).border(hot ? 2 : 1, edgeColor, shape).clickable(action(act), { enabled: on });
     const step = (icon, text, act, on, cell) => Row(flat(M.weight(1), act, on, hot ? ALERT : K.line, RoundedCornerShape(11)).semantics({ contentDescription: text === "less" ? "Less time" : "More time" }), { ...middle, horizontalArrangement: Arrangement.Center },
@@ -351,7 +354,7 @@ widget = {
       return root(Column(M.fillMaxSize().padding(E), top(two ? 2 : 1), gap(4), heroOf(w, 28, beside), under ? say(word, 13, FontWeight.Normal, K.soft) : null, rest - (showBar ? 20 : 0) >= 22 ? [gap(6), tally(13, w, "joined")] : null,
         Spacer(M.weight(1)), showBar ? bar : null, gap(12), main(M.fillMaxWidth(), w, 40, false)), false);   // in the small cell a ground that takes taps would be most of the widget
     }
-    // Wide, the cell this is made for. Start side: the task, its time, the row over the main control. End side: today's count from its start edge and the key of the grounds at its end, then the picture with its bubble, or the reset and the historical data, and under them the bar of blocks.
+    // Wide, the cell this is made for. Start side: the task, its time, the row over the main control. End side: today's count and the key of the grounds, then the picture with its bubble or the 2 keys, and the bar of blocks.
     // A narrow end side stacks the count in 2 rows, and a low cell sets the rows closer. The count's slot keeps its height, so nothing under it moves.
     const L = Math.max(132, Math.round(w * 0.4)), R = w - L - 12, stacked = R < 160, countHigh = Math.ceil((stacked ? 26 : 15) * 1.17 * ctx.fontScale) + (stacked ? 6 : 2), low = h < 137, mainHigh = low ? 36 : 40, barHigh = low ? 28 : mainHigh;
     if (wide && w >= 272 && h >= 127 && h >= countHigh + 16 + Math.max(barHigh + 40, 2 * mainHigh)) {

@@ -169,7 +169,7 @@
       <ul>
         <li>Your copy can differ a little from this one, because Claude checks the code and may adjust it.</li>
         <li>Each new task's estimate is an answer from Claude: up to 30 a day on a phone, counted toward your plan. Tasks you've timed before reuse their time, and past the limit you set the minutes yourself.</li>
-        <li>The bar moves when the phone redraws the widget. The widget asks for that about every 12 seconds while a task runs, so the blocks can be a little behind. The countdown itself ticks every second.</li>
+        <li>The countdown ticks every second. The bar of blocks moves only when the phone redraws the widget, which Android can hold back, so it can stall and then catch up, most of all with Battery Saver on.</li>
         <li>The widget can't ring or vibrate when time is up.</li>
         <li>Your counts and history are saved on your phone only. They don't sync, and signing out or deleting the widget clears them.</li>
         <li>The round pictures load from this repository, so they need a connection the first time.</li>
@@ -219,10 +219,10 @@
   const finish = (won, used) => {
     cancelAnimationFrame(frame);
     if (won) wins++; else losses++;
-    show(won ? "won" : "lost", won ? "You won!" : "Too slow!", "", won ? "Done in " + (used / 1000).toFixed(1) + " of 10 sec" : "10 sec ran out", "Next task");
+    show(won ? "won" : "lost", won ? "Made it!" : "Too slow!", "", won ? "Done in " + (used / 1000).toFixed(1) + " of 10 sec" : "10 sec ran out", "Next task");
     bar(won ? used / LIMIT : 1, won ? Math.min(blocks.length, Math.floor(used / LIMIT * blocks.length) + 1) : blocks.length);
     part("wins").textContent = share(wins, losses); part("losses").textContent = share(losses, wins);
-    part("status").textContent = (won ? "You won. " : "Too slow. ") + part("meta").textContent;
+    part("status").textContent = (won ? "Made it. " : "Too slow. ") + part("meta").textContent;
   };
   const tick = () => {
     const used = performance.now() - began;
