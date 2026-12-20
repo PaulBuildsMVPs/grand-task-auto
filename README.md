@@ -28,29 +28,24 @@ You need:
 
 - An Android phone on Android 12 or later, with the latest Claude app and an up-to-date Android System WebView (140 or later)
 - A Claude Pro, Max or Ultra plan. Widgets are in beta on these.
+- iPhone with iOS 26.4 or later, with the latest Claude app (I have not tested this widget on iPhone yet – if you do, please share feedback)
 
 Steps:
 
 1. Open the Claude app and start a new chat. Use a normal chat, not an incognito one.
 2. Send this message:
 
-   > Make me an Android Home screen widget from the code at https://github.com/PaulBuildsMVPs/grand-task-auto (the files widget.js and widget.json). Keep the code as it is wherever it passes your checks.
+   > Make me a Home screen widget from the code at https://github.com/PaulBuildsMVPs/grand-task-auto (the files widget.js and widget.json). The code is written as an Android widget (If this device is an Android, keep the code as it is wherever it passes your checks. If this device is an iPhone, port it to an iPhone widget for the Claude app)
 
 3. Claude checks the code and builds your copy, which takes a few minutes. When it's done, tap **Allow**, then **Add to home screen** on the card. The wide size, 4 cells across and 2 down, shows everything.
 
 If Claude can't open the link, download [widget.js](widget.js) and [widget.json](widget.json), attach both to the chat, and send the same message.
 
-## On iPhone, or want your own twist?
-
-The code here runs on Android only, and nobody has tried this on an iPhone yet. On an iPhone or iPad with iOS 26.4 or later, or to have Claude design your own version, send this instead:
-
-> Make me a Home screen widget called Grand Task Auto. I type one task and you estimate the minutes, from 1 to 120. I can adjust the estimate, then tap Start for a countdown and Done when I finish. Done before zero is a win. If time runs out it's a loss, and the clock keeps counting until I tap Done. Show today's wins and losses with their percentages, keep a history by day, and let me pick a recent task again with the time it had.
-
 ## Good to know
 
 - Your copy can differ a little from this one, because Claude checks the code and may adjust it.
 - Each new task's estimate is an answer from Claude: up to 30 a day on a phone, counted toward your plan. Tasks you've timed before reuse their time, and past the limit you set the minutes yourself.
-- The countdown ticks every second. The bar of blocks moves only when the phone redraws the widget, which Android can hold back, so it can stall and then catch up, most of all with Battery Saver on.
+- The countdown ticks every second. The bar of blocks moves only when the phone redraws the widget, which Android can hold back, so it can stall and then catch up, most of all with Battery Saver on. A tap on the widget, away from its buttons, brings it up to date.
 - The widget can't ring or vibrate when time is up.
 - Your counts and history are saved on your phone only. They don't sync, and signing out or deleting the widget clears them.
 - The round pictures load from this repository, so they need a connection the first time.

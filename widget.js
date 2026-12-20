@@ -96,34 +96,26 @@ const settle = (s, now, zone) => (s.phase !== "run" || s.hold || s.late || now <
 // Ends the running task: into the last 20, into the day's time, and as the result that shows. used: seconds, or -1 when it was not finished.
 const close = (s, day, at, won, used) => Object.assign(s, { phase: "idle", hold: 0, late: false, log: won ? bump(s.log, day, 0) : s.log,
   spent: keep({ ...s.spent, [day]: (s.spent?.[day] ?? 0) + (used < 0 ? s.est * 60 : used) }, day),
-  tasks: [[s.task, s.est, used, won ? 1 : 0, day, s.start], ...(s.tasks ?? [])].slice(0, 20), beats: [...(s.beats ?? []), [s.start, Math.min(at, s.end), s.beat || 9e9]].slice(-12),
+  tasks: [[s.task, s.est, used, won ? 1 : 0, day, s.start], ...(s.tasks ?? [])].slice(0, 20),
   last: { task: s.task, est: s.est, start: s.start, end: s.end, at, won, fixed: !won, day, used } });
 // A task comes in, ready to start. by: claude (its estimate), memo (the time it had last), cap (the day's estimates are used up), you.
 const saved = (s, text) => (s.memo ?? []).find(m => m[0].toLowerCase() === text.toLowerCase());
 const backAt = s => { const asked = Array.isArray(s.asked) ? s.asked : []; return Math.max(s.cap ?? 0, asked.length >= 30 ? asked[asked.length - 30] + DAY : 0); };   // when Claude's estimates are back: 24 hours after the first of the last 30, or after the short rest
 const begin = (s, text, est, by, now) => { if (s.last) s.last.fixed = true; Object.assign(s, { phase: "ready", task: text, est, by, wiped: null, view: "main", seed: Math.floor(now / 1000) % 997 }); };
 const ghost = (text, act, m = M, enabled = true) => OutlinedButton(m.height(32), { onClick: action(act), enabled, shape: CircleShape, border: BorderStroke(1, K.line), colors: ButtonDefaults.outlinedButtonColors({ contentColor: K.ink }), contentPadding: PaddingValues({ horizontal: 10 }) }, say(text, 13, FontWeight.Medium));
-// The phone draws the bar anew only when a bar in the picture ends, and it may hold such redraws back: with Battery Saver on, an hour takes few of them. So a task plans its steps at Start:
-// 11 or more, 1 a minute or more, and up to 22 while the last hour's count has room. beat: the time between 2 steps. beats: the ended tasks' steps, as [from, to, beat]. ticked: their count in the last hour.
-const ticked = (s, now) => (s.beats ?? []).reduce((n, [a, b, g]) => n + Math.max(0, Math.min(b, now) - Math.max(a, now - 3600000)) / g, 0);
-// At each step a bar that nobody sees ends, and that makes the phone draw the picture anew. A picture holds those of its next 5 minutes, till the picture after it.
-const pulse = (s, now) => { const g = s.beat || (s.end - s.start) / 11, out = [];
-  for (let q = Math.floor((now - s.start) / g) + 1, t; (t = Math.round(s.start + q * g)) < Math.min(s.end, now + 330000) + 500 && out.length < 40; q++) out.push(LinearProgressIndicator(M.size(4, 1), { during: [t - 1000, t], color: Color.Transparent, trackColor: Color.Transparent }));
-  return out; };
-// The bar of the wide cell: blocks in a frame. The first is lit at the start, each next one fills from its start edge over its part of the time, and the last is full when the time is up.
+// The bar of the wide cell: blocks in a frame, lit whole. The first is lit at the start, each next one when its part of the time is over, and the last when the time is up.
+// Each block's bar fills within the second before its moment, so the phone draws the picture anew then: 1 redraw a block. The phone may hold redraws back; a tap on the widget draws it anew.
 // Before the start the frame says what to press. With no task it stands dimmed, with pale blocks, so that its place is not empty.
 const BLOCK = Brush.verticalGradient([[0, "#3E56DC"], [0.37, "#AEBCFF"], [0.69, "#8FA3FF"], [1, "#405AE1"]]), OVER = Brush.verticalGradient([[0, "#DC4C3F"], [0.37, "#FFC0B8"], [0.69, "#FF9A8F"], [1, "#E14D40"]]);
-const blockBar = (W, H, s, now) => { const run = s.phase === "run", idle = s.phase === "idle", at = s.hold || now, D = Math.max(1, s.end - s.start), inset = Math.round(H * 0.16), bh = H - 2 * inset - 2, room = W - 2 * inset - 2, slim = Math.max(5, Math.round(bh * 0.46)), N = Math.min(12, Math.max(3, Math.floor((room + 3) / (slim + 3)))), bw = Math.min(bh, Math.max(slim, Math.floor((room - (N - 1) * 4) / N))), live = run && !s.hold && !s.late, B = D / (N - 1);   // 12 blocks at most: each one is a part of every picture ahead. B: the time of 1 block
+const blockBar = (W, H, s, now) => { const run = s.phase === "run", idle = s.phase === "idle", at = s.hold || now, D = Math.max(1, s.end - s.start), inset = Math.round(H * 0.16), bh = H - 2 * inset - 2, room = W - 2 * inset - 2, slim = Math.max(5, Math.round(bh * 0.46)), N = Math.min(12, Math.max(3, Math.floor((room + 3) / (slim + 3)))), bw = Math.min(bh, Math.max(slim, Math.floor((room - (N - 1) * 4) / N))), live = run && !s.hold && !s.late, B = D / (N - 1);   // 12 blocks at most. B: the time between 2 blocks
   const round = RoundedCornerShape(H * 0.22), frame = M.size(W, H).background(idle ? Color(0x4D05070D) : WALL.bar ?? "#05070D", round).border(1.5, idle ? Color(0x669BA1AB) : "#9BA1AB", round);
   if (s.phase === "ready") return Box(H >= 32 ? frame.clickable(action("start")) : frame, { contentAlignment: Alignment.Center }, say(fit(W - 20, 13, "Press Start to Play", "Press Start"), 13, FontWeight.Medium, "#8A919C"));   // a tap on the bar starts the task too
   const block = i => { if (idle) return Box(M.size(bw, bh).background(Color(0x1FFFFFFF), RoundedCornerShape(2)));
-    // A block's bar is 1 high, stretched to the block's height, and L long, 50 times the block: it starts 2 before the block, so its round end stays unseen, and it runs so slowly that the phone draws it anew at the steps of the pulse alone.
-    // due: the block is full. f: the part of it that shows now.
-    const due = s.start + i * B, f = Math.min(1, (at - due) / B + 1), L = 2 + 50 * (bw + 1), look = { color: s.late ? OVER : BLOCK, trackColor: Color.Transparent };
-    return Box(M.size(bw, bh).clip(RoundedCornerShape(2)), { contentAlignment: Alignment.Center }, LinearProgressIndicator(M.requiredSize(L, 1).absoluteOffset((L - bw) / 2 - 2, 0).scale(1, bh),
-      live ? { during: [Math.round(due - B - 2 * B / (bw + 1)), Math.round(due + 49 * B)], ...look } : { progress: s.late ? 1 : f > 0 ? (2 + f * (bw + 1)) / L : 0, ...look })); };
-  const row = Row(frame.padding({ horizontal: inset + 1 }).semantics({ contentDescription: idle ? "The bar of the time, empty with no task" : "Time used, in blocks" }), { verticalAlignment: Alignment.CenterVertically, horizontalArrangement: Arrangement.SpaceBetween }, Array.from({ length: N }, (_, i) => block(i)));
-  return live ? Box(row, pulse(s, now)) : row; };
+    // A block's bar is 1 high, stretched to the block's height, and twice as long: it starts 2 before the block and ends past it, so its round ends and its end mark stay unseen. due: the block is lit.
+    const due = Math.round(s.start + i * B), look = { color: s.late ? OVER : BLOCK, trackColor: Color.Transparent };
+    return Box(M.size(bw, bh).clip(RoundedCornerShape(2)), { contentAlignment: Alignment.Center }, LinearProgressIndicator(M.requiredSize(2 * bw + 4, 1).absoluteOffset(bw / 2, 0).scale(1, bh),
+      live ? { during: [due - 1000, due], ...look } : { progress: s.late || (run && at >= due) ? 1 : 0, ...look })); };
+  return Row(frame.padding({ horizontal: inset + 1 }).semantics({ contentDescription: idle ? "The bar of the time, empty with no task" : "Time used, in blocks" }), { verticalAlignment: Alignment.CenterVertically, horizontalArrangement: Arrangement.SpaceBetween }, Array.from({ length: N }, (_, i) => block(i))); };
 
 // The history: 7 or 30 days as a graph (tasks, those in time, their share as a line), the hours by day, then the last 20 tasks. 1 list, so all of it scrolls.
 const historyView = (ctx, s, today) => {
@@ -171,8 +163,8 @@ const recentView = (ctx, s) => { const E = edge(ctx), narrow = ctx.width < 240, 
     memo.length ? LazyColumn(M.weight(1).fillMaxWidth(), itemsIndexed(memo, { key: (i, m) => m[0].toLowerCase() }, row)) : Box(M.weight(1).fillMaxWidth().clickable(STAY), { contentAlignment: Alignment.Center }, say("No recent tasks", 13, FontWeight.Normal, K.soft))), false); };
 
 widget = {
-  // phase: idle, ready (estimated), run. hold: when the clock was paused. late: the bell rang. log, spent: by day. tasks: the last 20. memo: recent tasks with their minutes. wall: the ground. asked: the times of the last 30 estimates. cap, miss, asks: of the versions before. beat, beats: the bar's steps.
-  initialState: { phase: "idle", task: "", est: 0, by: "you", start: 0, end: 0, last: null, log: {}, help: null, hold: 0, late: false, spent: {}, tasks: [], view: "main", span: 7, page: 0, face: 0, skip: 0, wiped: null, seed: 0, memo: [], asks: [0, 0], cap: 0, wall: 13, asked: null, miss: 0, beat: 0, beats: [] },
+  // phase: idle, ready (estimated), run. hold: when the clock was paused. late: the bell rang. log, spent: by day. tasks: the last 20. memo: recent tasks with their minutes. wall: the ground. asked: the times of the last 30 estimates. cap, miss, asks: of the versions before.
+  initialState: { phase: "idle", task: "", est: 0, by: "you", start: 0, end: 0, last: null, log: {}, help: null, hold: 0, late: false, spent: {}, tasks: [], view: "main", span: 7, page: 0, face: 0, skip: 0, wiped: null, seed: 0, memo: [], asks: [0, 0], cap: 0, wall: 13, asked: null, miss: 0 },
   refreshMinutes: 720, leftOut: { small: ["less", "more", "pause", "zero", "history", "back", "span", "older", "later", "face", "cheer", "recent", "pick", "forget", "clearRecent", "wall", "stay"] },
   load(ctx) { Object.assign(ctx.state, settle(ctx.state, ctx.now, ctx.timeZone)); },
   // The clock and the blocks run by themselves. Pictures ahead, 5 minutes apart or more: the bell, a new quote, the time when the estimates are back, and each midnight a new day's count.
@@ -213,8 +205,7 @@ widget = {
     less(ctx) { const s = ctx.state; if (s.phase === "ready") Object.assign(s, { est: [...LADDER].reverse().find(n => n < s.est) ?? s.est, by: "you" }); },
     more(ctx) { const s = ctx.state; if (s.phase === "ready") Object.assign(s, { est: LADDER.find(n => n > s.est) ?? s.est, by: "you" }); },
     // The clock starts, and the task goes to the top of the recent ones with this time.
-    start(ctx) { const s = ctx.state, D = s.est * 60000; if (s.phase === "ready") Object.assign(s, { phase: "run", start: ctx.now, end: ctx.now + D, hold: 0, late: false, by: s.by === "cap" ? "you" : s.by,
-      beat: D / Math.round(Math.max(11, D / 60000, Math.min(D / 15000, 22, 54 - ticked(s, ctx.now)))),
+    start(ctx) { const s = ctx.state; if (s.phase === "ready") Object.assign(s, { phase: "run", start: ctx.now, end: ctx.now + s.est * 60000, hold: 0, late: false, by: s.by === "cap" ? "you" : s.by,
       memo: [[s.task, s.est], ...(s.memo ?? []).filter(m => m[0].toLowerCase() !== s.task.toLowerCase())].slice(0, 30) }); },
     // Stops the clock, and starts it again where it stood.
     pause(ctx) {
@@ -329,7 +320,7 @@ widget = {
     // Outside the wide cell the bar is a plain one, which the phone moves while the clock runs.
     const plain = LinearProgressIndicator(M.fillMaxWidth().height(12).clip(CircleShape).semantics({ contentDescription: "Time used" }), run && !paused && !late ? { during: [s.start, s.end], color: K.accent, trackColor: K.track }
       : { progress: run ? Math.min(1, Math.max(0, ((s.hold || ctx.now) - s.start) / (s.end - s.start))) : 0, color: late ? RED : K.accent, trackColor: K.track });
-    const bar = run && !paused && !late && !small ? Box(plain, pulse(s, ctx.now)) : plain;
+    const bar = plain;
     // Over the main control: less and more before the start, pause and continue after it, and with no task the way to the recent ones.
     const flat = (m, act, on = true, edgeColor = K.line, shape = CircleShape) => m.height(32).alpha(on ? 1 : 0.45).clip(shape).background(K.box).border(hot ? 2 : 1, edgeColor, shape).clickable(action(act), { enabled: on });
     const step = (icon, text, act, on, cell) => Row(flat(M.weight(1), act, on, hot ? ALERT : K.line, RoundedCornerShape(11)).semantics({ contentDescription: text === "less" ? "Less time" : "More time" }), { ...middle, horizontalArrangement: Arrangement.Center },
@@ -345,7 +336,7 @@ widget = {
     const keysRow = room => { const [a, b] = [["Reset count", HIST], ["Reset", HIST]].find(pair => (widthOf(pair[0], 13) + widthOf(pair[1], 13)) * 1.08 + 50 <= room) ?? ["Reset", "History"];   // the longest names that the row holds
       return Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.spacedBy(8) }, ghost(a, "zero"), ghost(b, "history")); };
     // The main control, in the same place in each state: add a task, start it, call it done. canHold: the cell has the pause, else a paused clock goes on from here.
-    const main = (m, room, high = 40, canHold = true) => { const [text, act, icon] = paused && !canHold ? [pick(room - 36, 15, "Continue", "Go on"), "pause", "playFilled"] : run ? [pick(room - 28, 15, "I\u0027m finished", "Finished", "Done"), "done"] : ready ? ["Start", "start", "playFilled"] : [pick(room - 28, 15, "Next task", "Next"), "add"];
+    const main = (m, room, high = 40, canHold = true) => { const [text, act, icon] = paused && !canHold ? [pick(room - 36, 15, "Continue", "Go on"), "pause", "playFilled"] : run ? [fit(room - 28, 15, "I\u0027m finished", "Finished", "Done"), "done"] : ready ? ["Start", "start", "playFilled"] : [fit(room - 28, 15, "Next task", "Next"), "add"];
       return pill(text, action(act), "#5A8AF0", "#FFFFFF", m, high, room >= text.length * 9 + 70 ? icon : null); };
 
     // Small: the head, today's count and the bar where they fit, and the main control.
@@ -359,12 +350,14 @@ widget = {
     const L = Math.max(132, Math.round(w * 0.4)), R = w - L - 12, stacked = R < 160, countHigh = Math.ceil((stacked ? 26 : 15) * 1.17 * ctx.fontScale) + (stacked ? 6 : 2), low = h < 137, mainHigh = low ? 36 : 40, barHigh = low ? 28 : mainHigh;
     if (wide && w >= 272 && h >= 127 && h >= countHigh + 16 + Math.max(barHigh + 40, 2 * mainHigh)) {
       const hasRow = live || memo.length > 0, near = low ? 2 : 4, base = near + 33 + (hasRow ? 32 + near * 2 : 0) + mainHigh + (low ? 0 : 8), lines = twoLines(L) && 39 + base <= h ? 2 : 1, tight = (lines > 1 ? 39 : 20) + base + 16 > h;
+      const tipHigh = Math.ceil(11 * 1.17 * ctx.fontScale) + 2, tip = live && h - countHigh - 16 - barHigh - tipHigh >= 44;   // a line under the bar while a task is on, where the picture and its bubble keep 44
       const free = h - countHigh - barHigh, roomy = free >= 2 * mainHigh + 24, keyHigh = roomy ? mainHigh : Math.min(mainHigh, Math.floor((free - 16) / 2));   // with no task: the 2 keys between the count and the dimmed bar, as high as the main control where the side has the height
       return root(Row(M.fillMaxSize().padding(E), { horizontalArrangement: Arrangement.spacedBy(12) },
         Column(M.width(L).fillMaxHeight(), top(lines, null, L), gap(near), heroSlot(L, 28, tight), tight ? null : metaLine(L), Spacer(M.weight(1)), second(L), hasRow ? gap(near * 2) : null, main(M.fillMaxWidth(), L, mainHigh)),
         Column(M.weight(1).fillMaxHeight(), Row(M.fillMaxWidth().heightIn({ min: countHigh }), Box(M.weight(1), tally(R - 28 >= 172 ? 15 : 13, R - 28, stacked ? "stack" : "shrink")), wallKey),
-          live ? [gap(8), cheer(R, h - countHigh - 16 - barHigh, M.weight(1).fillMaxWidth(), lines > 1 ? 3 : 4), gap(8)] : [gap(roomy ? 8 : 6), keyHigh >= 32 ? keys(R, keyHigh, roomy ? 8 : 6) : keysRow(R), Spacer(M.weight(1))],
-          blockBar(R, barHigh, s, ctx.now))));
+          live ? [gap(8), cheer(R, h - countHigh - 16 - barHigh - (tip ? tipHigh : 0), M.weight(1).fillMaxWidth(), lines > 1 ? 3 : 4), gap(8)] : [gap(roomy ? 8 : 6), keyHigh >= 32 ? keys(R, keyHigh, roomy ? 8 : 6) : keysRow(R), Spacer(M.weight(1))],
+          blockBar(R, barHigh, s, ctx.now), tip ? Box(M.fillMaxWidth().padding({ top: 2 }), { contentAlignment: Alignment.Center },   // the phone can hold back the redraws of the bar: a tap anywhere but a button draws it anew. Its slot stays before the start, so the bar stays put
+            say(fit(R, 11, "(if sleeping, tap to refresh)", "(tap to refresh)"), 11, FontWeight.Normal, K.soft, run && !paused && !late ? M : M.alpha(0))) : null)));
     }
     // A low or narrow wide cell, down to a phone on its side: the head with the count, the hero beside the main control, and under them the row of the state.
     if (wide && h < 189) { const longer = w >= 300, pw = longer ? 104 : 76, room = w - 8 - pw, third = h >= 112;
