@@ -45,7 +45,7 @@
   li { margin-bottom: 6px; }
 
   /* The widget, playable: a 10-second round. Its colors and parts are the real widget's. */
-  .widget { background: #2046B4; color: #FFFFFF; border-radius: 28px; padding: 20px; margin: 28px 0 12px; }
+  .widget { background: #4A3A44 url(walls/sunset.jpg) center / cover; color: #FFFFFF; border-radius: 28px; padding: 20px; margin: 28px 0 12px; }
   .widget p { margin: 0; }
   .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   .task, .meta { color: #CED6EF; font-size: 15px; }
@@ -69,10 +69,10 @@
   .blocks i { border-radius: 2px; background: linear-gradient(#2A44D6, #AEBCFF 42%, #8FA3FF 62%, #2F4ADB); visibility: hidden; }
   .blocks i.on { visibility: visible; }
   [data-state="lost"] .blocks i { background: linear-gradient(#D6382A, #FFC0B8 42%, #FF9A8F 62%, #DB3D2F); }
-  .main { width: 100%; height: 48px; border: 0; border-radius: 24px; background: #F6DA6F; color: #132D77; font: 600 17px var(--text); display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
-  .main:active { background: #EBCB52; }
+  .main { width: 100%; height: 48px; border: 0; border-radius: 24px; background: #5A8AF0; color: #FFFFFF; font: 700 17px var(--text); display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+  .main:active { background: #4A78DC; }
   .main svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: none; }
-  [data-state="ready"] .i-play, [data-state="run"] .i-check { display: block; }
+  [data-state="ready"] .i-play { display: block; }
 
   .copy { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: var(--cta); color: var(--cta-ink); font: 600 16px var(--text); cursor: pointer; }
 
@@ -101,7 +101,7 @@
         <p class="count" aria-label="Wins and losses">W: <b class="w" data-wins>0</b>L: <b class="l" data-losses>0</b></p>
       </div>
       <p class="hero"><span data-hero>10</span><span class="unit" data-unit>sec</span></p>
-      <p class="meta" data-meta>Tap Start, then Done before it runs out.</p>
+      <p class="meta" data-meta>Tap Start, then I'm finished before it runs out.</p>
       <div class="talk">
         <button type="button" class="face" data-face aria-label="Show the next picture"><img src="avatars/01.jpg" alt="" width="48" height="48" data-face-img></button>
         <p class="say" data-say>You've got this.</p>
@@ -109,7 +109,6 @@
       <div class="blocks" data-bar role="progressbar" aria-label="Time used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <button type="button" class="main" data-main>
         <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
-        <svg class="i-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.8l4.4 4.4L19 7.6"/></svg>
         <span data-label>Start</span>
       </button>
       <p class="sr" role="status" data-status></p>
@@ -120,7 +119,7 @@
       <h2>What it does</h2>
       <ul>
         <li>Claude estimates the minutes for a task you type. Nudge them with less and more before you start.</li>
-        <li>Done in time is a win. If the clock runs out it's a loss, and the clock keeps counting so a late finish still records your real time.</li>
+        <li>Tap I'm finished in time and it's a win. If the clock runs out it's a loss, and the clock keeps counting so a late finish still records your real time.</li>
         <li>Today's wins and losses sit at the top with their percentages.</li>
         <li>Historical data shows 7 or 30 days of tasks, the share you finished in time, hours per day and your last 20 tasks.</li>
         <li>Recent tasks brings back a task with the time it had, in one tap.</li>
@@ -216,7 +215,7 @@
   // A block lights when its part of the time begins, so the first one is on from the start.
   const bar = (p, lit) => { blocks.forEach((block, i) => block.classList.toggle("on", i < lit)); part("bar").setAttribute("aria-valuenow", Math.round(p * 100)); };
   const show = (now, hero, unit, meta, label) => { state = now; demo.dataset.state = now; part("hero").textContent = hero; part("unit").textContent = unit; part("meta").textContent = meta; part("label").textContent = label; };
-  const ready = () => { part("task").textContent = TASKS[round % TASKS.length]; part("say").textContent = QUOTES[round % QUOTES.length]; round++; show("ready", "10", "sec", "Tap Start, then Done before it runs out.", "Start"); bar(0, 0); };
+  const ready = () => { part("task").textContent = TASKS[round % TASKS.length]; part("say").textContent = QUOTES[round % QUOTES.length]; round++; show("ready", "10", "sec", "Tap Start, then I'm finished before it runs out.", "Start"); bar(0, 0); };
   const finish = (won, used) => {
     cancelAnimationFrame(frame);
     if (won) wins++; else losses++;
@@ -233,7 +232,7 @@
     frame = requestAnimationFrame(tick);
   };
   part("main").addEventListener("click", () => {
-    if (state === "ready") { began = performance.now(); show("run", clock(LIMIT), "", "left of 10 sec", "Done"); tick(); }
+    if (state === "ready") { began = performance.now(); show("run", clock(LIMIT), "", "left of 10 sec", "I'm finished"); tick(); }
     else if (state === "run") finish(true, performance.now() - began);
     else ready();
   });

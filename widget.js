@@ -6,7 +6,7 @@ let K = BLUE, WALL = null;   // the colors and the ground that show now: render 
 const edge = ctx => (ctx.width < 150 || ctx.height < 130 ? 16 : 20);
 const say = (text, size, weight, color, m = M, more) => Text(String(text), m, { fontSize: size, fontWeight: weight, color, letterSpacing: 0, maxLines: 1, overflow: TextOverflow.Ellipsis, ...(more?.maxLines > 1 && size < 20 ? { lineHeight: size * 1.3 } : {}), ...more });
 const heroSize = (value, room, most = 34) => [48, 34, 28].find(s => s <= most && [...String(value)].reduce((w, c) => w + (/[a-z .,:]/.test(c) ? 0.52 : c > '\u2E7F' ? 1 : 0.6), 0) * s <= room * 0.92) ?? 20;
-const pill = (text, onClick, fill, ink, m = M, high = 40, icon, enabled = true) => Button(m.height(high), { onClick, enabled, shape: CircleShape, colors: ButtonDefaults.buttonColors({ containerColor: fill, contentColor: ink }), contentPadding: PaddingValues({ start: icon ? 12 : 14, end: icon ? 16 : 14 }) }, icon ? [Icon(icon, M.size(20), { bold: true }), Spacer(M.width(6))] : null, say(text, 15, FontWeight.SemiBold));
+const pill = (text, onClick, fill, ink, m = M, high = 40, icon, enabled = true) => Button(m.height(high), { onClick, enabled, shape: CircleShape, colors: ButtonDefaults.buttonColors({ containerColor: fill, contentColor: ink }), contentPadding: PaddingValues({ start: icon ? 12 : 14, end: icon ? 16 : 14 }) }, icon ? [Icon(icon, M.size(20), { bold: true }), Spacer(M.width(6))] : null, say(text, 15, FontWeight.Bold));
 const fits = (room, pitch, ctx) => Math.max(1, Math.floor(room / (pitch * Math.min(ctx.fontScale, 1.2)) + (ctx.fontScale > 1 ? 0.15 : 0)));   // how many rows show whole in about this room. pitch: 36 to 40 for 1 line, 48 to 52 for 2. These have room for large text
 // DATES AND COUNTS, as they are
 const DAY = 86400000;
@@ -170,7 +170,7 @@ const recentView = (ctx, s) => { const E = edge(ctx), narrow = ctx.width < 240, 
 
 widget = {
   // phase: idle, ready (estimated), run. hold: when the clock was paused. late: the bell rang. log and spent: by day. tasks: the last 20. memo: the recent tasks, each with its minutes. wall: the ground that shows. asked: the times of Claude's last 30 estimates. cap: no ask before this time. miss: an ask never came back. asks: the count of the version before.
-  initialState: { phase: "idle", task: "", est: 0, by: "you", start: 0, end: 0, last: null, log: {}, help: null, hold: 0, late: false, spent: {}, tasks: [], view: "main", span: 7, page: 0, face: 0, skip: 0, wiped: null, seed: 0, memo: [], asks: [0, 0], cap: 0, wall: 0, asked: null, miss: 0 },
+  initialState: { phase: "idle", task: "", est: 0, by: "you", start: 0, end: 0, last: null, log: {}, help: null, hold: 0, late: false, spent: {}, tasks: [], view: "main", span: 7, page: 0, face: 0, skip: 0, wiped: null, seed: 0, memo: [], asks: [0, 0], cap: 0, wall: 13, asked: null, miss: 0 },
   refreshMinutes: 720, leftOut: { small: ["less", "more", "pause", "zero", "history", "back", "span", "older", "later", "face", "cheer", "recent", "pick", "forget", "clearRecent", "wall", "stay"] },
   load(ctx) { Object.assign(ctx.state, settle(ctx.state, ctx.now, ctx.timeZone)); },
   // The clock and the blocks run by themselves. Pictures ahead, 5 minutes apart or more: the bell, a new quote, the time when the estimates are back, and each midnight a new day's count.
@@ -254,13 +254,13 @@ widget = {
     forget(ctx, a) { ctx.state.memo = (ctx.state.memo ?? []).filter((_, i) => i !== a?.i); },
     clearRecent(ctx) { ctx.state.memo = []; },
     face(ctx) { ctx.state.face = ((ctx.state.face ?? 0) + 1) % FACES; },
-    wall(ctx) { ctx.state.wall = ((ctx.state.wall ?? 0) + 1) % WALLS.length; },   // the next ground
+    wall(ctx) { ctx.state.wall = ((ctx.state.wall ?? 13) + 1) % WALLS.length; },   // the next ground
     cheer(ctx) { const s = ctx.state; s.skip = ((s.skip ?? 0) + 1) % QUOTES.length; },   // another quote
     closeHelp(ctx) { ctx.state.help = null; },
     stay() {},   // a tap that missed the controls: nothing changes, and the app stays closed
   },
   render(ctx) {
-    WALL = WALLS[(ctx.state.wall ?? 0) % WALLS.length]; K = WALL.K;
+    WALL = WALLS[(ctx.state.wall ?? 13) % WALLS.length]; K = WALL.K;
     if (ctx.state.help) return helpView(ctx, K.ground, K.ink, "Close");
     const W = ctx.width, H = ctx.height, E = edge(ctx), w = W - 2 * E, h = H - 2 * E, f = Math.min(ctx.fontScale, 1.3), s = settle(ctx.state, ctx.now, ctx.timeZone);
     const today = dayOf(ctx.now, ctx.timeZone), small = ctx.size === "small", wide = ctx.size === "wide", large = ctx.size === "large", middle = { verticalAlignment: Alignment.CenterVertically }, tnum = { fontFeatureSettings: "tnum" };
@@ -288,7 +288,7 @@ widget = {
       if (run) { const hours = Math.floor(Math.abs(toBell) / 3600000), far = late && hours >= 10, shape = far ? hours + " h" : hours ? "0:00:00" : "00:00", size = heroSize(shape, room - (tight ? word.length * 7 + 8 : 0), most), ink = late ? RED : K.ink;   // far over time: the hours alone
         const time = far || paused ? say(far ? shape : ticks(Math.abs(toBell)), size, FontWeight.Bold, ink, line, tnum) : Chronometer(line, { base: s.end, countDown: !late, fontSize: size, fontWeight: FontWeight.Bold, color: ink, fontFamily: FontFamily.Default });
         return tight ? Row(m, time, Spacer(M.width(6)), beside(word)) : time; }
-      if (ready) { const unit = tight && s.est < 100 && room >= 128 ? (s.by === "claude" ? "min, estimated" : s.by === "memo" ? "min, as before" : hot ? "min" : "min, yours") : "min";
+      if (ready) { const unit = tight && s.est < 100 && room >= 128 ? (s.by === "claude" ? "min, estimated" : s.by === "memo" ? "min, as before" : "min") : "min";
         return Row(m, say(s.est, heroSize("120", room - 30, most), FontWeight.Bold, K.ink, M.alignByBaseline(), tnum), Spacer(M.width(6)), beside(unit)); }
       if (last) return Text(room >= 132 ? (last.won ? "You won!" : "Too slow!") : last.won ? "Won!" : "Slow!", m.fillMaxWidth(), { fontWeight: FontWeight.Bold, color: last.won ? GREEN : RED, letterSpacing: 0, maxLines: 1, autoSize: TextAutoSize.StepBased({ minFontSize: 22, maxFontSize: most }) });
       const text = ["No task yet", "No task"].find(v => heroSize(v, room, most) >= 28) ?? "Ready";
@@ -342,8 +342,8 @@ widget = {
     const keysRow = room => { const [a, b] = [["Reset count", HIST], ["Reset", HIST]].find(pair => (widthOf(pair[0], 13) + widthOf(pair[1], 13)) * 1.08 + 50 <= room) ?? ["Reset", "History"];   // the longest names that the row holds
       return Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.spacedBy(8) }, ghost(a, "zero"), ghost(b, "history")); };
     // The main control, in the same place in each state: add a task, start it, call it done. canHold: the cell has the pause, else a paused clock goes on from here.
-    const main = (m, room, high = 40, canHold = true) => { const [text, act, icon] = paused && !canHold ? [pick(room - 36, 15, "Continue", "Go on"), "pause", "playFilled"] : run ? ["Done", "done", "check"] : ready ? ["Start", "start", "playFilled"] : [pick(room - 36, 15, "Add task", "Add"), "add", "add"];
-      return pill(text, action(act), K.accent, K.onAccent, m, high, room >= text.length * 9 + 70 ? icon : null); };
+    const main = (m, room, high = 40, canHold = true) => { const [text, act, icon] = paused && !canHold ? [pick(room - 36, 15, "Continue", "Go on"), "pause", "playFilled"] : run ? [pick(room - 28, 15, "I\u0027m finished", "Finished", "Done"), "done"] : ready ? ["Start", "start", "playFilled"] : [pick(room - 28, 15, "Next task", "Next"), "add"];
+      return pill(text, action(act), "#5A8AF0", "#FFFFFF", m, high, room >= text.length * 9 + 70 ? icon : null); };
 
     // Small: the head, today's count and the bar where they fit, and the main control.
     if (small) {

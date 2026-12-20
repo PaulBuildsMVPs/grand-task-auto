@@ -1,15 +1,15 @@
 # Grand Task Auto
 
-A Home screen widget for the Claude app on Android. Type a task, Claude estimates how long it takes, and you race the clock: tap **Done** before the countdown hits zero and you win.
+A Home screen widget for the Claude app on Android. Type a task, Claude estimates how long it takes, and you race the clock: tap **I'm finished** before the countdown hits zero and you win.
 
 **Try a round and get it:** https://paulbuildsmvps.github.io/grand-task-auto/
 
 ## How a round goes
 
-1. Tap **Add task** and type what you're about to do.
+1. Tap **Next task** and type what you're about to do.
 2. Claude sets the minutes, from 1 to 120. Nudge the time with **less** and **more** if you disagree.
 3. Tap **Start**. The countdown ticks on your Home screen and a bar of blocks fills up as the time goes.
-4. Tap **Done** before zero and it says **You won!** If the clock runs out it's a loss, and the clock keeps counting so a late finish still records your real time.
+4. Tap **I'm finished** before zero and it says **You won!** If the clock runs out it's a loss, and the clock keeps counting so a late finish still records your real time.
 
 ## What else it does
 
