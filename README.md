@@ -18,7 +18,7 @@ A Home screen widget for the Claude app on Android. Type a task, Claude estimate
 - **Recent tasks** brings back a task with the time it had, in one tap. An x forgets one, and Clear all forgets them all.
 - A round picture and a quote keep you company during a task. Tap the picture to change it, and the quote for another.
 - **Pause** stops the clock, and an undo arrow takes back a mistaken tap.
-- The picture key at the top right changes the background: blue, five shaded ones, pitch black or dark grey.
+- The picture key at the top right changes the background: blue, shaded ones, pitch black, dark grey, or tiles in five colours.
 
 ## Get it on your phone
 
@@ -60,6 +60,7 @@ The code here runs on Android only, and nobody has tried this on an iPhone yet. 
 - `widget.js`: the widget's code
 - `widget.json`: its name, look and settings
 - `avatars/`: the 15 round pictures, and `sheet.jpg`, which holds all of them for the widget
+- `walls/tiles.png`: the tile texture behind the tile backgrounds
 - `index.html`: the page at the link above
 
 A hobby project, not connected to any game or studio.
