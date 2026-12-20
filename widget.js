@@ -350,13 +350,13 @@ widget = {
     const L = Math.max(132, Math.round(w * 0.4)), R = w - L - 12, stacked = R < 160, countHigh = Math.ceil((stacked ? 26 : 15) * 1.17 * ctx.fontScale) + (stacked ? 6 : 2), low = h < 137, mainHigh = low ? 36 : 40, barHigh = low ? 28 : mainHigh;
     if (wide && w >= 272 && h >= 127 && h >= countHigh + 16 + Math.max(barHigh + 40, 2 * mainHigh)) {
       const hasRow = live || memo.length > 0, near = low ? 2 : 4, base = near + 33 + (hasRow ? 32 + near * 2 : 0) + mainHigh + (low ? 0 : 8), lines = twoLines(L) && 39 + base <= h ? 2 : 1, tight = (lines > 1 ? 39 : 20) + base + 16 > h;
-      const tipHigh = Math.ceil(11 * 1.17 * ctx.fontScale) + 2, tip = live && h - countHigh - 16 - barHigh - tipHigh >= 44;   // a line under the bar while a task is on, where the picture and its bubble keep 44
+      const tipHigh = Math.ceil(11 * 1.17 * ctx.fontScale) + 1, tip = E - tipHigh >= 4;   // a line under the bar, in the bottom margin: both columns grow by it, so the bar stands where it stands with no task
       const free = h - countHigh - barHigh, roomy = free >= 2 * mainHigh + 24, keyHigh = roomy ? mainHigh : Math.min(mainHigh, Math.floor((free - 16) / 2));   // with no task: the 2 keys between the count and the dimmed bar, as high as the main control where the side has the height
-      return root(Row(M.fillMaxSize().padding(E), { horizontalArrangement: Arrangement.spacedBy(12) },
-        Column(M.width(L).fillMaxHeight(), top(lines, null, L), gap(near), heroSlot(L, 28, tight), tight ? null : metaLine(L), Spacer(M.weight(1)), second(L), hasRow ? gap(near * 2) : null, main(M.fillMaxWidth(), L, mainHigh)),
+      return root(Row(M.fillMaxSize().padding({ horizontal: E, top: E, bottom: tip ? E - tipHigh : E }), { horizontalArrangement: Arrangement.spacedBy(12) },
+        Column(M.width(L).fillMaxHeight(), top(lines, null, L), gap(near), heroSlot(L, 28, tight), tight ? null : metaLine(L), Spacer(M.weight(1)), second(L), hasRow ? gap(near * 2) : null, main(M.fillMaxWidth(), L, mainHigh), tip ? gap(tipHigh) : null),
         Column(M.weight(1).fillMaxHeight(), Row(M.fillMaxWidth().heightIn({ min: countHigh }), Box(M.weight(1), tally(R - 28 >= 172 ? 15 : 13, R - 28, stacked ? "stack" : "shrink")), wallKey),
-          live ? [gap(8), cheer(R, h - countHigh - 16 - barHigh - (tip ? tipHigh : 0), M.weight(1).fillMaxWidth(), lines > 1 ? 3 : 4), gap(8)] : [gap(roomy ? 8 : 6), keyHigh >= 32 ? keys(R, keyHigh, roomy ? 8 : 6) : keysRow(R), Spacer(M.weight(1))],
-          blockBar(R, barHigh, s, ctx.now), tip ? Box(M.fillMaxWidth().padding({ top: 2 }), { contentAlignment: Alignment.Center },   // the phone can hold back the redraws of the bar: a tap anywhere but a button draws it anew. Its slot stays before the start, so the bar stays put
+          live ? [gap(8), cheer(R, h - countHigh - 16 - barHigh, M.weight(1).fillMaxWidth(), lines > 1 ? 3 : 4), gap(8)] : [gap(roomy ? 8 : 6), keyHigh >= 32 ? keys(R, keyHigh, roomy ? 8 : 6) : keysRow(R), Spacer(M.weight(1))],
+          blockBar(R, barHigh, s, ctx.now), tip ? Box(M.fillMaxWidth().height(tipHigh).padding({ top: 1 }), { contentAlignment: Alignment.TopCenter },   // the phone can hold back the redraws of the bar: a tap anywhere but a button draws it anew
             say(fit(R, 11, "(if sleeping, tap to refresh)", "(tap to refresh)"), 11, FontWeight.Normal, K.soft, run && !paused && !late ? M : M.alpha(0))) : null)));
     }
     // A low or narrow wide cell, down to a phone on its side: the head with the count, the hero beside the main control, and under them the row of the state.

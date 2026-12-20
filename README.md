@@ -22,29 +22,29 @@ A Home screen widget for the Claude app on Android. Type a task, Claude estimate
 
 ## Get it on your phone
 
-Claude widgets can't be passed from one account to another, so your own Claude builds a copy from the two files in this repo.
+Claude widgets can't be passed from one account to another, so your own Claude builds a copy from the files in this repo.
 
 You need:
 
 - An Android phone on Android 12 or later, with the latest Claude app and an up-to-date Android System WebView (140 or later)
 - A Claude Pro, Max or Ultra plan. Widgets are in beta on these.
-- iPhone with iOS 26.4 or later, with the latest Claude app (I have not tested this widget on iPhone yet – if you do, please share feedback)
+- iPhone with iOS 26.4 or later, with the latest Claude app (I have not tested this widget on iPhone yet – text entry is not possible on iPhone widgets so only the duration selector is available)
 
 Steps:
 
 1. Open the Claude app and start a new chat. Use a normal chat, not an incognito one.
 2. Send this message:
 
-   > Make me a Home screen widget from the code at https://github.com/PaulBuildsMVPs/grand-task-auto (the files widget.js and widget.json). The code is written as an Android widget (If this device is an Android, keep the code as it is wherever it passes your checks. If this device is an iPhone, port it to an iPhone widget for the Claude app)
+   > Make me a Home screen widget from the code at https://github.com/PaulBuildsMVPs/grand-task-auto. If this device is an Android, build it from widget.js and widget.json, and keep the code as it is wherever it passes your checks. If this device is an iPhone, build it from ios/widget.js and ios/widget.json instead.
 
-3. Claude checks the code and builds your copy, which takes a few minutes. When it's done, tap **Allow**, then **Add to home screen** on the card. The wide size, 4 cells across and 2 down, shows everything.
+3. Claude checks the code and builds your copy, which takes a few minutes. When it's done, tap **Allow**, then **Add to home screen** on the card. The wide size, 4 cells across and 2 down, shows everything. On an iPhone, add Claude's Widgets to your Home Screen, then touch and hold it, tap Edit Widget and choose this one.
 
-If Claude can't open the link, download [widget.js](widget.js) and [widget.json](widget.json), attach both to the chat, and send the same message.
+If Claude can't open the link, download [widget.js](widget.js) and [widget.json](widget.json) (on an iPhone, [ios/widget.js](ios/widget.js) and [ios/widget.json](ios/widget.json)), attach both to the chat, and send the same message.
 
 ## Good to know
 
 - Your copy can differ a little from this one, because Claude checks the code and may adjust it.
-- Each new task's estimate is an answer from Claude: up to 30 a day on a phone, counted toward your plan. Tasks you've timed before reuse their time, and past the limit you set the minutes yourself.
+- On Android, each new task's estimate is an answer from Claude: up to 30 a day on a phone, counted toward your plan. Tasks you've timed before reuse their time, and past the limit you set the minutes yourself.
 - The countdown ticks every second. The bar of blocks moves only when the phone redraws the widget, which Android can hold back, so it can stall and then catch up, most of all with Battery Saver on. A tap on the widget, away from its buttons, brings it up to date.
 - The widget can't ring or vibrate when time is up.
 - Your counts and history are saved on your phone only. They don't sync, and signing out or deleting the widget clears them.
@@ -54,6 +54,7 @@ If Claude can't open the link, download [widget.js](widget.js) and [widget.json]
 
 - `widget.js`: the widget's code
 - `widget.json`: its name, look and settings
+- `ios/`: the iPhone version, `widget.js` and `widget.json`. You pick the minutes with less and more, since iPhone widgets can't take typed text, so it has no Recent tasks. It also has Lock Screen sizes.
 - `avatars/`: the 15 round pictures, and `sheet.jpg`, which holds all of them for the widget
 - `walls/tiles.png`: the tile texture behind the tile backgrounds
 - `index.html`: the page at the link above

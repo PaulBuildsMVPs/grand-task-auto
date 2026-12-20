@@ -135,12 +135,12 @@
       <ul>
         <li>An Android phone on Android 12 or later, with the latest Claude app</li>
         <li>A Claude Pro, Max or Ultra plan. Widgets are in beta on these.</li>
-        <li>iPhone with iOS 26.4 or later, with the latest Claude app (I have not tested this widget on iPhone yet – if you do, please share feedback)</li>
+        <li>iPhone with iOS 26.4 or later, with the latest Claude app (I have not tested this widget on iPhone yet – text entry is not possible on iPhone widgets so only the duration selector is available)</li>
       </ul>
       <ol class="steps">
         <li>
           <h3>Copy this message</h3>
-          <p class="bubble" id="message-code">Make me a Home screen widget from the code at <span data-repo>https://github.com/PaulBuildsMVPs/grand-task-auto</span> (the files widget.js and widget.json). The code is written as an Android widget (If this device is an Android, keep the code as it is wherever it passes your checks. If this device is an iPhone, port it to an iPhone widget for the Claude app)</p>
+          <p class="bubble" id="message-code">Make me a Home screen widget from the code at <span data-repo>https://github.com/PaulBuildsMVPs/grand-task-auto</span>. If this device is an Android, build it from widget.js and widget.json, and keep the code as it is wherever it passes your checks. If this device is an iPhone, build it from ios/widget.js and ios/widget.json instead.</p>
           <button type="button" class="copy" data-copy="message-code">Copy message</button>
         </li>
         <li>
@@ -149,20 +149,20 @@
         </li>
         <li>
           <h3>Tap Allow, then Add to home screen</h3>
-          <p>Both are on the card Claude shows when it's done. The wide size, 4 cells across and 2 down, shows everything.</p>
+          <p>Both are on the card Claude shows when it's done. The wide size, 4 cells across and 2 down, shows everything. On an iPhone, add Claude's Widgets to your Home Screen, then touch and hold it, tap Edit Widget and choose this one.</p>
         </li>
         <li class="finish">
           <h3>Grand Task Auto is on your Home screen</h3>
         </li>
       </ol>
-      <p class="note" style="margin-top: 24px">If Claude can't open the link, download <a href="widget.js" download>widget.js</a> and <a href="widget.json" download>widget.json</a>, attach both to the chat, and send the same message.</p>
+      <p class="note" style="margin-top: 24px">If Claude can't open the link, download <a href="widget.js" download>widget.js</a> and <a href="widget.json" download>widget.json</a> (on an iPhone, <a href="ios/widget.js" download>ios/widget.js</a> and <a href="ios/widget.json" download>ios/widget.json</a>), attach both to the chat, and send the same message.</p>
     </section>
 
     <section>
       <h2>Good to know</h2>
       <ul>
         <li>Your copy can differ a little from this one, because Claude checks the code and may adjust it.</li>
-        <li>Each new task's estimate is an answer from Claude: up to 30 a day on a phone, counted toward your plan. Tasks you've timed before reuse their time, and past the limit you set the minutes yourself.</li>
+        <li>On Android, each new task's estimate is an answer from Claude: up to 30 a day on a phone, counted toward your plan. Tasks you've timed before reuse their time, and past the limit you set the minutes yourself.</li>
         <li>The countdown ticks every second. The bar of blocks moves only when the phone redraws the widget, which Android can hold back, so it can stall and then catch up, most of all with Battery Saver on. A tap on the widget, away from its buttons, brings it up to date.</li>
         <li>The widget can't ring or vibrate when time is up.</li>
         <li>Your counts and history are saved on your phone only. They don't sync, and signing out or deleting the widget clears them.</li>
