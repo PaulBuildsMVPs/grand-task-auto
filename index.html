@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grand Task Auto: race the clock on your to-dos</title>
+<meta name="description" content="A Home screen widget for the Claude app. Type a task, Claude guesses how long it takes, and you try to finish before the clock does.">
+<meta property="og:title" content="Grand Task Auto">
+<meta property="og:description" content="A Home screen widget that turns a to-do into a race against the clock. Get your own copy from Claude.">
+<meta name="theme-color" content="#F6DA6F" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1D4F" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%232046B4'/><rect x='4' y='9' width='24' height='14' rx='4' fill='%2305070D' stroke='%239BA1AB' stroke-width='1.5'/><rect x='7' y='12' width='4' height='8' rx='1' fill='%238FA3FF'/><rect x='12.5' y='12' width='4' height='8' rx='1' fill='%238FA3FF'/></svg>">
+<style>
+  /* The widget turned inside out: its yellow is the page, its blue is every object on it. */
+  :root {
+    --ground: #F6DA6F; --ink: #132D77; --soft: #2B4190; --head: #132D77;
+    --bubble: #132D77; --bubble-ink: #FFFFFF; --cta: #132D77; --cta-ink: #FFFFFF;
+    --spine: rgba(19, 45, 119, .25); --disc: #2046B4; --disc-ink: #FFFFFF;
+    --display: "Avenir Next Condensed", "sans-serif-condensed", "Roboto Condensed", Bahnschrift, "Arial Narrow", system-ui, sans-serif;
+    --text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0E1D4F; --ink: #FFFFFF; --soft: #C3CCEA; --head: #F6DA6F;
+      --bubble: #1B3288; --cta: #F6DA6F; --cta-ink: #132D77;
+      --spine: rgba(255, 255, 255, .22); --disc: #F6DA6F; --disc-ink: #132D77;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 17px/1.5 var(--text); }
+  .page { max-width: 34rem; margin: 0 auto; padding: 40px 20px 64px; }
+  p { margin: 0 0 12px; }
+  a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  h1, h2 { font-family: var(--display); font-style: italic; font-weight: 800; color: var(--head); margin: 0; }
+  h1 { font-size: clamp(3.6rem, 20vw, 7.25rem); line-height: .84; letter-spacing: -.02em; margin-bottom: 24px; }
+  h2 { font-size: 2.25rem; line-height: 1; margin: 56px 0 12px; }
+  h3 { font: 700 1.15rem/1.3 var(--text); margin: 0 0 6px; padding-top: 5px; }
+  .lead { font-size: 1.25rem; line-height: 1.4; }
+  .note { font-size: 15px; color: var(--soft); }
+  ul { margin: 0 0 12px; padding-left: 1.2em; }
+  li { margin-bottom: 6px; }
+
+  /* The widget, playable: a 10-second round. Its colors and parts are the real widget's. */
+  .widget { background: #2046B4; color: #FFFFFF; border-radius: 28px; padding: 20px; margin: 28px 0 12px; }
+  .widget p { margin: 0; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .task, .meta { color: #CED6EF; font-size: 15px; }
+  .count { font-size: 15px; color: #CED6EF; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .count b { font-weight: 600; }
+  .count .w { color: #99EBAA; margin-right: 10px; }
+  .count .l { color: #FFB3B3; }
+  .hero { font: 800 3.5rem/1.05 var(--display); font-variant-numeric: tabular-nums; margin-top: 2px; }
+  [data-state="won"] .hero { color: #99EBAA; }
+  [data-state="lost"] .hero { color: #FFB3B3; }
+  .unit { font: 400 15px/1 var(--text); color: #CED6EF; margin-left: 8px; }
+  .meta { min-height: 1.5em; margin-bottom: 14px; }
+  /* The picture and what it says. */
+  .talk { display: flex; align-items: center; gap: 2px; min-height: 56px; margin-bottom: 14px; }
+  .face { flex: none; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: #173796; cursor: pointer; }
+  .face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .say { position: relative; margin-left: 8px !important; padding: 8px 12px; border-radius: 14px; background: #C0D4FE; color: #111E3B; font-weight: 500; font-size: 16px; line-height: 1.3; text-wrap: balance; }
+  .say::before { content: ""; position: absolute; left: -5px; top: 50%; width: 11px; height: 11px; background: inherit; transform: translateY(-50%) rotate(45deg); }
+  /* The bar: blocks in a frame, one more for each part of the time. */
+  .blocks { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; height: 48px; padding: 7px 8px; margin-bottom: 12px; background: #05070D; border: 2px solid #9BA1AB; border-radius: 11px; }
+  .blocks i { border-radius: 2px; background: linear-gradient(#2A44D6, #AEBCFF 42%, #8FA3FF 62%, #2F4ADB); visibility: hidden; }
+  .blocks i.on { visibility: visible; }
+  [data-state="lost"] .blocks i { background: linear-gradient(#D6382A, #FFC0B8 42%, #FF9A8F 62%, #DB3D2F); }
+  .main { width: 100%; height: 48px; border: 0; border-radius: 24px; background: #F6DA6F; color: #132D77; font: 600 17px var(--text); display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+  .main:active { background: #EBCB52; }
+  .main svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: none; }
+  [data-state="ready"] .i-play, [data-state="run"] .i-check { display: block; }
+
+  .copy { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: var(--cta); color: var(--cta-ink); font: 600 16px var(--text); cursor: pointer; }
+
+  /* The steps stand on a lane of their own, from 1 to the finish. */
+  .steps { list-style: none; margin: 28px 0 0; padding: 0; counter-reset: step; position: relative; }
+  .steps::before { content: ""; position: absolute; left: 14px; top: 18px; bottom: 18px; width: 8px; border-radius: 4px; background: var(--spine); }
+  .steps > li { position: relative; margin: 0; padding: 0 0 32px 52px; counter-increment: step; }
+  .steps > li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 36px; height: 36px; border-radius: 50%; background: var(--disc); color: var(--disc-ink); display: grid; place-items: center; font: 800 1.2rem/1 var(--display); }
+  .steps > li.finish { counter-increment: none; padding-bottom: 0; min-height: 36px; }
+  .steps > li.finish::before { content: "\2713"; font-family: var(--text); font-size: 1.05rem; }
+  .bubble { background: var(--bubble); color: var(--bubble-ink); border-radius: 20px 20px 6px 20px; padding: 14px 16px; margin: 10px 0 12px; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+  footer { margin-top: 56px; font-size: 15px; color: var(--soft); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Grand<br>Task Auto</h1>
+    <p class="lead">A Home screen widget that turns a to-do into a race. Type a task, Claude guesses how long it takes, and you try to finish before the clock does.</p>
+  </header>
+
+  <main>
+    <section class="widget" id="demo" data-state="ready" aria-label="Try a round">
+      <div class="top">
+        <p class="task" data-task>Find your keys</p>
+        <p class="count" aria-label="Wins and losses">W: <b class="w" data-wins>0</b>L: <b class="l" data-losses>0</b></p>
+      </div>
+      <p class="hero"><span data-hero>10</span><span class="unit" data-unit>sec</span></p>
+      <p class="meta" data-meta>Tap Start, then Done before it runs out.</p>
+      <div class="talk">
+        <button type="button" class="face" data-face aria-label="Show the next picture"><img src="avatars/01.jpg" alt="" width="48" height="48" data-face-img></button>
+        <p class="say" data-say>You've got this.</p>
+      </div>
+      <div class="blocks" data-bar role="progressbar" aria-label="Time used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <button type="button" class="main" data-main>
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+        <svg class="i-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.8l4.4 4.4L19 7.6"/></svg>
+        <span data-label>Start</span>
+      </button>
+      <p class="sr" role="status" data-status></p>
+    </section>
+    <p class="note">A 10-second round to try here. On your phone, Claude sets the time in minutes. Tap the picture for another one.</p>
+
+    <section>
+      <h2>What it does</h2>
+      <ul>
+        <li>Claude estimates the minutes for a task you type. Nudge them with less and more before you start.</li>
+        <li>Done in time is a win. If the clock runs out it's a loss, and the clock keeps counting so a late finish still records your real time.</li>
+        <li>Today's wins and losses sit at the top with their percentages.</li>
+        <li>History shows 7 or 30 days of tasks, the share you finished in time, hours per day and your last 20 tasks.</li>
+        <li>Recent tasks brings back a task with the time it had, in one tap.</li>
+        <li>A picture and a quote keep you company. Tap the picture to change it, and the quote for another.</li>
+      </ul>
+    </section>
+
+    <section id="get">
+      <h2>Get it on your phone</h2>
+      <p>Claude widgets can't be passed from one account to another, so your own Claude builds a copy from the code behind this page.</p>
+      <p>You need:</p>
+      <ul>
+        <li>An Android phone on Android 12 or later, with the latest Claude app</li>
+        <li>A Claude Pro, Max or Ultra plan. Widgets are in beta on these.</li>
+      </ul>
+      <ol class="steps">
+        <li>
+          <h3>Copy this message</h3>
+          <p class="bubble" id="message-code">Make me an Android Home screen widget from the code at <span data-repo>https://github.com/PaulBuildsMVPs/grand-task-auto</span> (the files widget.js and widget.json). Keep the code as it is wherever it passes your checks.</p>
+          <button type="button" class="copy" data-copy="message-code">Copy message</button>
+        </li>
+        <li>
+          <h3>Send it in a new chat in the Claude app</h3>
+          <p>Use a normal chat, not an incognito one. Claude checks the code and builds your copy, which takes a few minutes.</p>
+        </li>
+        <li>
+          <h3>Tap Allow, then Add to home screen</h3>
+          <p>Both are on the card Claude shows when it's done. The wide size, 4 cells across and 2 down, shows everything.</p>
+        </li>
+        <li class="finish">
+          <h3>Grand Task Auto is on your Home screen</h3>
+        </li>
+      </ol>
+      <p class="note" style="margin-top: 24px">If Claude can't open the link, download <a href="widget.js" download>widget.js</a> and <a href="widget.json" download>widget.json</a>, attach both to the chat, and send the same message.</p>
+    </section>
+
+    <section>
+      <h2>On iPhone, or want your own twist?</h2>
+      <p>The code here runs on Android only, and nobody has tried this on an iPhone yet. On an iPhone or iPad with iOS 26.4 or later, or to have Claude design your own version, send this instead:</p>
+      <p class="bubble" id="message-words">Make me a Home screen widget called Grand Task Auto. I type one task and you estimate the minutes, from 1 to 120. I can adjust the estimate, then tap Start for a countdown and Done when I finish. Done before zero is a win. If time runs out it's a loss, and the clock keeps counting until I tap Done. Show today's wins and losses with their percentages, keep a history by day, and let me pick a recent task again with the time it had.</p>
+      <button type="button" class="copy" data-copy="message-words">Copy message</button>
+    </section>
+
+    <section>
+      <h2>Good to know</h2>
+      <ul>
+        <li>Your copy can differ a little from this one, because Claude checks the code and may adjust it.</li>
+        <li>Each new task's estimate is an answer from Claude: up to 30 a day on a phone, counted toward your plan. Tasks you've timed before reuse their time, and past the limit you set the minutes yourself.</li>
+        <li>The bar adds a block when the phone redraws the widget, so a block can arrive a little late. The countdown itself ticks every second.</li>
+        <li>The widget can't ring or vibrate when time is up.</li>
+        <li>Your counts and history are saved on your phone only. They don't sync, and signing out or deleting the widget clears them.</li>
+        <li>The round pictures load from this repository, so they need a connection the first time.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>The code is <a data-repo-link href="https://github.com/PaulBuildsMVPs/grand-task-auto">on GitHub</a>. Built with Claude. A hobby project, not connected to any game or studio.</p>
+  </footer>
+</div>
+
+<script>
+(() => {
+  // The repo's address, worked out from this page's own when it is served from github.io.
+  const host = location.hostname, path = location.pathname.split("/").filter(Boolean);
+  if (host.endsWith(".github.io")) {
+    const url = "https://github.com/" + host.slice(0, -10) + "/" + (path.length && !path[0].includes(".") ? path[0] : host);
+    document.querySelectorAll("[data-repo]").forEach(node => { node.textContent = url; });
+    document.querySelectorAll("[data-repo-link]").forEach(link => { link.href = url; });
+  }
+
+  // Copy a message. Where the clipboard is closed, the message is selected, ready for a long press.
+  document.querySelectorAll("[data-copy]").forEach(button => button.addEventListener("click", async () => {
+    const message = document.getElementById(button.dataset.copy);
+    let copied = false;
+    try { await navigator.clipboard.writeText(message.innerText.trim()); copied = true; } catch (error) {
+      const range = document.createRange(), selection = getSelection();
+      range.selectNodeContents(message); selection.removeAllRanges(); selection.addRange(range);
+      try { copied = document.execCommand("copy"); } catch (error2) {}
+    }
+    button.textContent = copied ? "Copied" : "Press and hold the message to copy";
+    setTimeout(() => { button.textContent = "Copy message"; }, 2500);
+  }));
+
+  // The round to try: 10 seconds, the same states as the widget.
+  const TASKS = ["Find your keys", "Reply to that text", "Water the plant", "Put one mug in the sink"], LIMIT = 10000, FACES = 15;
+  const QUOTES = ["You've got this.", "Love your work.", "Give it a good crack.", "Bit by bit.", "Believe in yourself.", "Keep going."];
+  const demo = document.getElementById("demo"), part = name => demo.querySelector("[data-" + name + "]"), blocks = [...part("bar").children];
+  let state = "ready", began = 0, frame = 0, wins = 0, losses = 0, round = 0, face = 0;
+  const share = (a, b) => a + (a + b ? " (" + Math.round(a / (a + b) * 100) + "%)" : "");
+  const clock = ms => "00:" + String(Math.ceil(ms / 1000)).padStart(2, "0");
+  // A block lights when its part of the time begins, so the first one is on from the start.
+  const bar = (p, lit) => { blocks.forEach((block, i) => block.classList.toggle("on", i < lit)); part("bar").setAttribute("aria-valuenow", Math.round(p * 100)); };
+  const show = (now, hero, unit, meta, label) => { state = now; demo.dataset.state = now; part("hero").textContent = hero; part("unit").textContent = unit; part("meta").textContent = meta; part("label").textContent = label; };
+  const ready = () => { part("task").textContent = TASKS[round % TASKS.length]; part("say").textContent = QUOTES[round % QUOTES.length]; round++; show("ready", "10", "sec", "Tap Start, then Done before it runs out.", "Start"); bar(0, 0); };
+  const finish = (won, used) => {
+    cancelAnimationFrame(frame);
+    if (won) wins++; else losses++;
+    show(won ? "won" : "lost", won ? "You won!" : "Too slow!", "", won ? "Done in " + (used / 1000).toFixed(1) + " of 10 sec" : "10 sec ran out", "Next task");
+    bar(won ? used / LIMIT : 1, won ? Math.min(blocks.length, Math.floor(used / LIMIT * blocks.length) + 1) : blocks.length);
+    part("wins").textContent = share(wins, losses); part("losses").textContent = share(losses, wins);
+    part("status").textContent = (won ? "You won. " : "Too slow. ") + part("meta").textContent;
+  };
+  const tick = () => {
+    const used = performance.now() - began;
+    if (used >= LIMIT) return finish(false, LIMIT);
+    part("hero").textContent = clock(LIMIT - used);
+    bar(used / LIMIT, Math.floor(used / LIMIT * blocks.length) + 1);
+    frame = requestAnimationFrame(tick);
+  };
+  part("main").addEventListener("click", () => {
+    if (state === "ready") { began = performance.now(); show("run", clock(LIMIT), "", "left of 10 sec", "Done"); tick(); }
+    else if (state === "run") finish(true, performance.now() - began);
+    else ready();
+  });
+  part("face").addEventListener("click", () => { face = (face + 1) % FACES; part("face-img").src = "avatars/" + String(face + 1).padStart(2, "0") + ".jpg"; });
+  round = 1;
+})();
+</script>
+</body>
+</html>
