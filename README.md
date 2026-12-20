@@ -50,7 +50,7 @@ The code here runs on Android only, and nobody has tried this on an iPhone yet. 
 
 - Your copy can differ a little from this one, because Claude checks the code and may adjust it.
 - Each new task's estimate is an answer from Claude: up to 30 a day on a phone, counted toward your plan. Tasks you've timed before reuse their time, and past the limit you set the minutes yourself.
-- The bar adds a block when the phone redraws the widget, so a block can arrive a little late. The countdown itself ticks every second.
+- The bar moves when the phone redraws the widget. The widget asks for that about every 12 seconds while a task runs, so the blocks can be a little behind. The countdown itself ticks every second.
 - The widget can't ring or vibrate when time is up.
 - Your counts and history are saved on your phone only. They don't sync, and signing out or deleting the widget clears them.
 - The round pictures load from this repository, so they need a connection the first time.

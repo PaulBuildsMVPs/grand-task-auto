@@ -102,16 +102,25 @@ const saved = (s, text) => (s.memo ?? []).find(m => m[0].toLowerCase() === text.
 const backAt = s => { const asked = Array.isArray(s.asked) ? s.asked : []; return Math.max(s.cap ?? 0, asked.length >= 30 ? asked[asked.length - 30] + DAY : 0); };   // when Claude's estimates are back: 24 hours after the first of the last 30, or after the short rest
 const begin = (s, text, est, by, now) => { if (s.last) s.last.fixed = true; Object.assign(s, { phase: "ready", task: text, est, by, wiped: null, view: "main", seed: Math.floor(now / 1000) % 997 }); };
 const ghost = (text, act, m = M, enabled = true) => OutlinedButton(m.height(32), { onClick: action(act), enabled, shape: CircleShape, border: BorderStroke(1, K.line), colors: ButtonDefaults.outlinedButtonColors({ contentColor: K.ink }), contentPadding: PaddingValues({ horizontal: 10 }) }, say(text, 13, FontWeight.Medium));
-// The bar of the wide cell: blocks in a frame, one more for each part of the time. Each block is a bar of its own, which the phone lights at its moment.
+// The phone draws a running bar anew once a minute, and when a bar ends. So bars that nobody sees end every 12 seconds or less, and each one makes it draw the picture anew.
+// A picture holds those of its next 5 minutes, till the picture after it. part: the time that is cut into k such steps, so that each end of a part is one of them.
+const pulse = (s, now, part) => { const k = Math.ceil(part / 12000), out = [];
+  for (let q = Math.floor((now - s.start) * k / part) + 1, t; (t = Math.round(s.start + q * part / k)) < Math.min(s.end, now + 330000) + 500 && out.length < 40; q++) out.push(LinearProgressIndicator(M.size(4, 1), { during: [t - 1000, t], color: Color.Transparent, trackColor: Color.Transparent }));
+  return out; };
+// The bar of the wide cell: blocks in a frame. The first is lit at the start, each next one fills from its start edge over its part of the time, and the last is full when the time is up.
 // Before the start the frame says what to press. With no task it stands dimmed, with pale blocks, so that its place is not empty.
-const BLOCK = Brush.verticalGradient([[0.15, "#2A44D6"], [0.42, "#AEBCFF"], [0.62, "#8FA3FF"], [0.85, "#2F4ADB"]]), OVER = Brush.verticalGradient([[0.15, "#D6382A"], [0.42, "#FFC0B8"], [0.62, "#FF9A8F"], [0.85, "#DB3D2F"]]);
-const blockBar = (W, H, s, now) => { const run = s.phase === "run", idle = s.phase === "idle", at = s.hold || now, D = Math.max(1, s.end - s.start), inset = Math.round(H * 0.16), bh = H - 2 * inset - 2, room = W - 2 * inset - 2, slim = Math.max(5, Math.round(bh * 0.46)), N = Math.min(12, Math.max(3, Math.floor((room + 3) / (slim + 3)))), bw = Math.min(bh, Math.max(slim, Math.floor((room - (N - 1) * 4) / N))), live = run && !s.hold && !s.late;   // 12 blocks at most: each one is a part of every picture ahead
+const BLOCK = Brush.verticalGradient([[0, "#3E56DC"], [0.37, "#AEBCFF"], [0.69, "#8FA3FF"], [1, "#405AE1"]]), OVER = Brush.verticalGradient([[0, "#DC4C3F"], [0.37, "#FFC0B8"], [0.69, "#FF9A8F"], [1, "#E14D40"]]);
+const blockBar = (W, H, s, now) => { const run = s.phase === "run", idle = s.phase === "idle", at = s.hold || now, D = Math.max(1, s.end - s.start), inset = Math.round(H * 0.16), bh = H - 2 * inset - 2, room = W - 2 * inset - 2, slim = Math.max(5, Math.round(bh * 0.46)), N = Math.min(12, Math.max(3, Math.floor((room + 3) / (slim + 3)))), bw = Math.min(bh, Math.max(slim, Math.floor((room - (N - 1) * 4) / N))), live = run && !s.hold && !s.late, B = D / (N - 1);   // 12 blocks at most: each one is a part of every picture ahead. B: the time of 1 block
   const round = RoundedCornerShape(H * 0.22), frame = M.size(W, H).background(idle ? Color(0x4D05070D) : WALL.bar ?? "#05070D", round).border(1.5, idle ? Color(0x669BA1AB) : "#9BA1AB", round);
   if (s.phase === "ready") return Box(H >= 32 ? frame.clickable(action("start")) : frame, { contentAlignment: Alignment.Center }, say(fit(W - 20, 13, "Press Start to Play", "Press Start"), 13, FontWeight.Medium, "#8A919C"));   // a tap on the bar starts the task too
   const block = i => { if (idle) return Box(M.size(bw, bh).background(Color(0x1FFFFFFF), RoundedCornerShape(2)));
-    const due = s.start + i * D / N, look = { color: s.late ? OVER : BLOCK, trackColor: Color.Transparent };
-    return Box(M.size(bw, bh).clip(RoundedCornerShape(2)), { contentAlignment: Alignment.Center }, LinearProgressIndicator(M.requiredSize(bw, bh + bw + 4), live ? { during: [due - 1000, due], ...look } : { progress: run && (s.late || at >= due) ? 1 : 0, ...look })); };
-  return Row(frame.padding({ horizontal: inset + 1 }).semantics({ contentDescription: idle ? "The bar of the time, empty with no task" : "Time used, in blocks" }), { verticalAlignment: Alignment.CenterVertically, horizontalArrangement: Arrangement.SpaceBetween }, Array.from({ length: N }, (_, i) => block(i))); };
+    // A block's bar is 1 high, stretched to the block's height. It starts 2 before the block and goes on for a block's width after it: so its round ends and its end mark stay unseen, and it ends when the next block is full, at a step of the pulse.
+    // due: the block is full. f: the part of it that shows now.
+    const due = s.start + i * B, f = Math.min(1, (at - due) / B + 1), look = { color: s.late ? OVER : BLOCK, trackColor: Color.Transparent };
+    return Box(M.size(bw, bh).clip(RoundedCornerShape(2)), { contentAlignment: Alignment.Center }, LinearProgressIndicator(M.requiredSize(2 * bw + 4, 1).absoluteOffset(bw / 2, 0).scale(1, bh),
+      live ? { during: [Math.round(due - B - 2 * B / (bw + 1)), Math.round(due + B)], ...look } : { progress: s.late ? 1 : f > 0 ? (2 + f * (bw + 1)) / (2 * bw + 4) : 0, ...look })); };
+  const row = Row(frame.padding({ horizontal: inset + 1 }).semantics({ contentDescription: idle ? "The bar of the time, empty with no task" : "Time used, in blocks" }), { verticalAlignment: Alignment.CenterVertically, horizontalArrangement: Arrangement.SpaceBetween }, Array.from({ length: N }, (_, i) => block(i)));
+  return live ? Box(row, pulse(s, now, B)) : row; };
 
 // The history: 7 or 30 days as a graph (tasks, those in time, their share as a line), the hours by day, then the last 20 tasks. 1 list, so all of it scrolls.
 const historyView = (ctx, s, today) => {
@@ -166,10 +175,8 @@ widget = {
   // The clock and the blocks run by themselves. Pictures ahead, 5 minutes apart or more: the bell, a new quote, the time when the estimates are back, and each midnight a new day's count.
   timeline(ctx) {
     const s = settle(ctx.state, ctx.now, ctx.timeZone), marks = [];
-    if (s.phase === "run" && !s.hold) {
-      const bell = s.end > ctx.now ? s.end : 0; if (bell) marks.push(bell);
-      for (let i = Math.floor((ctx.now - s.start) / STEP) + 1; marks.length < 10; i++) { const at = s.start + i * STEP; if (!bell || Math.abs(at - bell) >= STEP) marks.push(at); }   // 10 pictures ahead: more would be too much to keep
-    } else if (s.phase === "ready" && s.by === "cap") { if (backAt(s) > ctx.now) marks.push(backAt(s)); }   // the bubble names the time when the estimates are back: at that time it goes
+    if (s.phase === "run" && !s.hold) { for (let i = Math.floor((ctx.now - s.end) / STEP) + 1; marks.length < 10; i++) marks.push(s.end + i * STEP); }   // the bell, and each 5 minutes before and after it. 10 pictures ahead: more would be too much to keep
+    else if (s.phase === "ready" && s.by === "cap") { if (backAt(s) > ctx.now) marks.push(backAt(s)); }   // the bubble names the time when the estimates are back: at that time it goes
     else if (s.last && !s.last.fixed && s.last.end > ctx.now) marks.push(s.last.end);
     return [...midnights(ctx.now).filter(night => marks.every(at => Math.abs(night.at - at) >= STEP)), ...marks.map(at => ({ at, state: {} }))].sort((a, b) => a.at - b.at);
   },
@@ -302,7 +309,7 @@ widget = {
       search: for (const each of forms) for (const z of sizes) if ((widthOf("W:L:", z) + widthOf(each[0] + "" + each[1], z)) * 1.08 + 20 <= room) { n = z; form = each; break search; }
       return Row(middle, cell("W:", form[0], GREEN, n), Spacer(M.width(12)), cell("L:", form[1], RED, n)); };
     // While a task is on: the person's round picture, which a tap changes, and a quote in a speech bubble that comes from it. The quote changes every 5 minutes, and at a tap on it.
-    const turn = run ? Math.max(0, Math.floor(((s.hold || ctx.now) - s.start) / STEP)) : 0, nth = (s.seed ?? 0) + turn * 7 + (s.skip ?? 0) * 11, face = (s.face ?? 0) % FACES;
+    const turn = run ? Math.max(0, Math.floor(((s.hold || ctx.now) - s.end) / STEP) + 24) : 0, nth = (s.seed ?? 0) + turn * 7 + (s.skip ?? 0) * 11, face = (s.face ?? 0) % FACES;
     const told = (room, high, most) => { const held = [];   // the texts that a bubble with this room holds whole, each on even lines, in the larger type where that fits
       for (const text of hot ? capped : QUOTES) for (const size of [15, 13]) { const lines = wrap(text, size, room * 0.92); if (lines && lines.length <= most && lines.length * size * 1.3 * f <= high) { held.push({ lines, size }); break; } }
       return held.length ? held[hot ? 0 : nth % held.length] : null; };
@@ -315,8 +322,9 @@ widget = {
       return Row(m, middle, Box(M.size(40).clip(CircleShape).clickable(action("face")), { contentAlignment: Alignment.Center }, Image(SHEET, M.requiredSize(200, 120).absoluteOffset((2 - face % 5) * 40, (1 - Math.floor(face / 5)) * 40), { contentScale: ContentScale.FillBounds, contentDescription: "Picture " + (face + 1) + " of " + FACES + ". A tap shows the next one" })),
         Spacer(M.width(2)), q ? Box(M.weight(1).fillMaxHeight().clickable(action("cheer")), { contentAlignment: Alignment.CenterStart }, bubble(q, K.band, K.onBand)) : Spacer(M.weight(1))); };
     // Outside the wide cell the bar is a plain one, which the phone moves while the clock runs.
-    const bar = LinearProgressIndicator(M.fillMaxWidth().height(12).clip(CircleShape).semantics({ contentDescription: "Time used" }), run && !paused && !late ? { during: [s.start, s.end], color: K.accent, trackColor: K.track }
+    const plain = LinearProgressIndicator(M.fillMaxWidth().height(12).clip(CircleShape).semantics({ contentDescription: "Time used" }), run && !paused && !late ? { during: [s.start, s.end], color: K.accent, trackColor: K.track }
       : { progress: run ? Math.min(1, Math.max(0, ((s.hold || ctx.now) - s.start) / (s.end - s.start))) : 0, color: late ? RED : K.accent, trackColor: K.track });
+    const bar = run && !paused && !late && !small ? Box(plain, pulse(s, ctx.now, s.end - s.start)) : plain;
     // Over the main control: less and more before the start, pause and continue after it, and with no task the way to the recent ones.
     const flat = (m, act, on = true, edgeColor = K.line, shape = CircleShape) => m.height(32).alpha(on ? 1 : 0.45).clip(shape).background(K.box).border(hot ? 2 : 1, edgeColor, shape).clickable(action(act), { enabled: on });
     const step = (icon, text, act, on, cell) => Row(flat(M.weight(1), act, on, hot ? ALERT : K.line, RoundedCornerShape(11)).semantics({ contentDescription: text === "less" ? "Less time" : "More time" }), { ...middle, horizontalArrangement: Arrangement.Center },
