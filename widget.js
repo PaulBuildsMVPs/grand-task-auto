@@ -58,7 +58,7 @@ const WALLS = [{ name: "Blue", K: BLUE },
   tiled("Violet", "#5B33B0", "#44268A"), tiled("Teal", "#0A5C55", "#07443F"), tiled("Crimson", "#972240", "#701930"), tiled("Graphite", "#4E525B", "#3A3D44"),
   wallOf("Beach road", "#6C4E49", "#6C4E49", null, PICS[1]), wallOf("Sunset street", "#6B584B", "#6B584B", null, PICS[2])];   // the person's 2 pictures, darkened
 // The ground of each view. All pictures stand in every view, 1 dp and clear where they do not show, so the phone has them early.
-// still: the ground takes the tap that misses a control, else it would open the app. A view with a list cannot stand in a control: there the rows take the tap.
+// still: the ground takes the tap that misses a control, else it would open the app.
 const MID = { verticalAlignment: Alignment.CenterVertically };
 const STAY = action("stay"), ground = (kid, still = true) => Surface({ color: K.ground, contentColor: K.ink, onClick: still ? STAY : null }, Box(WALL.over ? M.fillMaxSize().background(WALL.over) : M.fillMaxSize(),
   PICS.map(p => Image(p, WALL.tiled === p ? M.fillMaxSize() : M.size(1).alpha(0), { contentScale: ContentScale.Crop })), Image(SHEET, M.size(1).alpha(0)), kid));
@@ -103,8 +103,8 @@ const isFull = s => (s.queue ?? []).length > 99 || unescape(encodeURIComponent(J
 const backAt = s => { const asked = Array.isArray(s.asked) ? s.asked : []; return Math.max(s.cap ?? 0, asked.length >= 30 ? asked[asked.length - 30] + DAY : 0); };   // when Claude's estimates are back
 const begin = (s, text, est, by, now) => { if (s.last) s.last.fixed = true; Object.assign(s, { phase: "ready", task: text, est, by, from: 0, wiped: null, view: "main", seed: Math.floor(now / 1000) % 997 }); };
 const ghost = (text, act, m = M, enabled = true, args, high = 32) => OutlinedButton(m.height(high), { onClick: action(act, args), enabled, shape: CircleShape, border: BorderStroke(1, K.line), colors: ButtonDefaults.outlinedButtonColors({ contentColor: K.ink }), contentPadding: PaddingValues({ horizontal: 10, vertical: 2 }) }, say(text, 13, FontWeight.Medium));
-// The bar of the wide cell: blocks in a frame, lit whole, the first at the start and the last when the time is up. Each block's bar fills within the second before its moment, so the phone draws the picture anew then.
-// The phone may hold redraws back; a tap on the widget draws it anew. It shows from the start on: before it, its room stays free.
+// The bar of the wide cell: blocks in a frame, lit whole. Each block's bar fills within the second before its moment, so the phone redraws then.
+// The phone may hold redraws back; a tap on the widget draws it anew.
 const BLOCK = Brush.verticalGradient([[0, "#3E56DC"], [0.37, "#AEBCFF"], [0.69, "#8FA3FF"], [1, "#405AE1"]]), OVER = Brush.verticalGradient([[0, "#DC4C3F"], [0.37, "#FFC0B8"], [0.69, "#FF9A8F"], [1, "#E14D40"]]);
 const blockBar = (W, H, s, now) => { const run = s.phase === "run", at = s.hold || now, D = Math.max(1, s.end - s.start), inset = Math.round(H * 0.16), bh = H - 2 * inset - 2, room = W - 2 * inset - 2, slim = Math.max(5, Math.round(bh * 0.46)), N = Math.min(12, Math.max(3, Math.floor((room + 3) / (slim + 3)))), bw = Math.min(bh, Math.max(slim, Math.floor((room - (N - 1) * 4) / N))), live = run && !s.hold && !s.late, B = D / (N - 1);   // 12 blocks at most. B: the time between 2 blocks
   const round = RoundedCornerShape(H * 0.22), frame = M.size(W, H).background(WALL.bar ?? "#05070D", round).border(1.5, "#9BA1AB", round);
@@ -114,7 +114,8 @@ const blockBar = (W, H, s, now) => { const run = s.phase === "run", at = s.hold 
       live ? { during: [due - 1000, due], ...look } : { progress: s.late || (run && at >= due) ? 1 : 0, ...look })); };
   return Row(frame.padding({ horizontal: inset + 1 }).semantics({ contentDescription: "Time used, in blocks" }), { verticalAlignment: Alignment.CenterVertically, horizontalArrangement: Arrangement.SpaceBetween }, Array.from({ length: N }, (_, i) => block(i))); };
 
-// The history: 7 or 30 days as a graph, the hours by day, then the last 20 tasks. 1 list, so all of it scrolls.
+// The history: 7 or 30 days as a graph, the hours by day, then the last 20 tasks under their days, each day with its time summed. 1 list, so all of it scrolls.
+const dur = n => n < 3570 ? Math.round(n / 60) + "min" : (n / 3600).toFixed(1) + " hours";
 const historyView = (ctx, s, today) => {
   const E = edge(ctx), w = ctx.width - 2 * E, narrow = w < 220, roomy = ctx.width >= 320, span = s.span === 30 ? 30 : 7, page = s.page ?? 0, end = today - page * span, days = daysFrom(end - span + 1, span);
   const log = s.log ?? {}, spent = s.spent ?? {}, tasks = s.tasks ?? [], sum = list => list.reduce((a, b) => a + b, 0);
@@ -133,7 +134,8 @@ const historyView = (ctx, s, today) => {
   const hoursChart = chart(40, hoursSays, d => days.forEach((_, i) => column(d, i, secs[i] / topSecs, K.soft)));
   const key = (color, word, isLine) => Row(MID, Box(M.width(12), { contentAlignment: Alignment.CenterStart }, Box(M.size(isLine ? 12 : 8, isLine ? 3 : 8).background(color))), Spacer(M.width(4)), soft(word)), legend = [key(K.track, w >= 290 || (narrow && w >= 136) ? "Tasks, up to " + top : "Tasks"), key(GREEN, "In time"), key(K.accent, "% in time", true)];  const labels = span === 7 ? Row(M.fillMaxWidth().semantics({ contentDescription: "The days, " + sayDay(days[0], ctx.locale, { weekday: "long" }) + " to " + sayDay(end, ctx.locale, { weekday: "long" }) }), days.map(d => say(sayDay(d, ctx.locale, { weekday: "narrow" }), 13, d === today ? FontWeight.SemiBold : FontWeight.Normal, d === today ? K.ink : K.muted, M.weight(1), { textAlign: TextAlign.Center })))
     : Row(M.fillMaxWidth(), say(date(days[0]), 13, FontWeight.Normal, K.muted, M.weight(1)), say(date(end), 13, FontWeight.Normal, K.muted));
-  const summary = total ? total + (total === 1 ? " task, " : " tasks, ") + sum(won) + " in time (" + share(sum(won), total) + "%), " + (sum(secs) / 3600).toFixed(1) + " h" : "No tasks in these days";
+  const summary = total ? total + (total === 1 ? " task, " : " tasks, ") + sum(won) + " in time (" + share(sum(won), total) + "%), " + dur(sum(secs)) : "No tasks in these days";
+  const used = t => t[2] < 0 ? t[1] * 60 : t[2], rows = tasks.flatMap((t, i) => [tasks[i - 1]?.[4] === t[4] ? null : { k: "d" + t[4], day: t[4] }, t, tasks[i + 1]?.[4] === t[4] ? null : { k: "s" + t[4], sum: sum(tasks.filter(x => x[4] === t[4]).map(used)) }]).filter(Boolean);   // each day: its date, its tasks, then a line and their time in all
   const time = t => say(t[2] < 0 ? "not done" : clock(t[2] * 1000), 13, FontWeight.SemiBold, t[3] ? GREEN : RED, M, { fontFeatureSettings: "tnum" });
   const whole = (text, room) => ({ maxLines: Math.ceil(text.length * 7.2 / room * 1.2) + 1 });  const row = t => narrow ? Column(M.fillMaxWidth().clickable(STAY).padding({ vertical: 6 }), { verticalArrangement: Arrangement.spacedBy(4) }, say(t[0], 13, FontWeight.Normal, K.ink, M.fillMaxWidth(), whole(t[0], w)), Row(M.fillMaxWidth(), soft(t[1] + " min", M.weight(1)), time(t)))
     : Row(M.fillMaxWidth().heightIn({ min: 32 }).clickable(STAY).padding({ vertical: 6 }), MID, say(t[0], 13, FontWeight.Normal, K.ink, M.weight(1), whole(t[0], w - 140)), Spacer(M.width(8)), soft(t[1] + " min"), Spacer(M.width(12)), time(t));
@@ -144,14 +146,15 @@ const historyView = (ctx, s, today) => {
       one("top", Column(M.fillMaxWidth(), say(summary, 13, FontWeight.SemiBold, K.ink, M.fillMaxWidth().padding({ bottom: 4 }), { maxLines: 4 }),
         total ? (narrow ? Column(M.padding({ bottom: 4 }), legend) : Row(M.padding({ bottom: 4 }), { horizontalArrangement: Arrangement.spacedBy(12) }, legend)) : null)),   // each row of the list is 32 high or more: it takes the tap that would else open the app
       total ? [one("tasks", Column(M.fillMaxWidth(), tasksChart, Box(M.fillMaxWidth().padding({ top: 4, bottom: 8 }), labels)), tasksSays),
-        one("hours", Column(M.fillMaxWidth(), soft("Hours by day" + (w >= 200 ? ", up to " + (topSecs / 3600).toFixed(1) + " h" : ""), M.padding({ bottom: 4 })), hoursChart), hoursSays)] : null,
+        one("hours", Column(M.fillMaxWidth(), soft("Hours by day" + (w >= 200 ? ", up to " + dur(topSecs) : ""), M.padding({ bottom: 4 })), hoursChart), hoursSays)] : null,
       one("span", Box(M.padding({ vertical: 8 }), narrow ? ghost(span === 7 ? "30 days" : "7 days", "span", M.width(76)) : ghost(span === 7 ? "Show 30 days" : "Show 7 days", "span", M.width(124))), span + " days shown"),
-      // Under it, the way to delete all days: it asks first.
-      one("erase", s.sure ? Column(M.fillMaxWidth().padding({ bottom: 8 }), soft("This will delete all historical data and can not be reversed. Are you sure?", M.fillMaxWidth().padding({ bottom: 8 }), { maxLines: 8 }),
+      // The head of the tasks, and at its end the way to delete all days: it asks first.
+      one("head", s.sure ? Column(M.fillMaxWidth().padding({ bottom: 8 }), soft("This will delete all historical data and can not be reversed. Are you sure?", M.fillMaxWidth().padding({ bottom: 8 }), { maxLines: 8 }),
         (narrow ? Column : Row)(narrow ? { verticalArrangement: Arrangement.spacedBy(8) } : { horizontalArrangement: Arrangement.spacedBy(8) }, ghost(narrow ? "No" : "Cancel", "erase", M, true, { yes: 0 }), ghost(narrow ? "Yes" : "Yes, delete all", "erase", M, true, { yes: 1 })))
-        : Box(M.padding({ bottom: 8 }), ghost(narrow ? "Delete all" : "Delete all data", "erase")), "The data of all days"),
-      one("head", say(tasks.length > 1 ? "Last " + tasks.length + (narrow ? "" : " tasks") : tasks.length ? "Last task" : "No tasks yet", 13, FontWeight.SemiBold, K.ink, M.fillMaxWidth().padding({ vertical: 4 }))),
-      items(tasks, { key: t => t[5] + ":" + t[2] }, row))), false);
+        : Row(M.fillMaxWidth().padding({ vertical: 4 }), MID, say(fit(w - (narrow ? 44 : 150), 13, tasks.length ? "Completed tasks" : "No tasks yet", "Completed", "Tasks"), 13, FontWeight.SemiBold, K.ink, M.weight(1)),
+          Row(M.height(32).clip(CircleShape).background(Color(0x26FF8A8A)).border(1, Color(0x80FFB3B3), CircleShape).clickable(action("erase")).padding({ horizontal: narrow ? 8 : 10 }), MID, Icon("trash", M.size(16), narrow ? { tint: "#FFD9D9", contentDescription: "Delete all data" } : { tint: "#FFD9D9" }), narrow ? null : [Spacer(M.width(6)), say("Delete all data", 13, FontWeight.Medium, "#FFD9D9")]))),
+      items(rows, { key: e => e.k ?? e[5] + ":" + e[2] }, e => e.day ? Box(tap.padding({ top: 6 }), { contentAlignment: Alignment.BottomStart }, say(sayDay(e.day, ctx.locale, { weekday: "short", day: "numeric", month: "short" }), 13, FontWeight.SemiBold, K.soft))
+        : e.k ? Column(tap.padding({ bottom: 6 }), { horizontalAlignment: Alignment.End }, Box(M.size(96, 1).background(K.line)), say("Total: " + dur(e.sum), 13, FontWeight.SemiBold, K.ink, M.padding({ top: 4 }))) : row(e)))), false);
 };
 // A page with a list: the way back, its title, 1 control at the end, then the rows, or a line that says there are none.
 const page = (ctx, title, extra, list, none) => { const E = edge(ctx);
@@ -162,7 +165,7 @@ const recentView = (ctx, s) => { const narrow = ctx.width < 240, memo = s.memo ?
   const mins = m => say(m[1] + " min", 13, FontWeight.Normal, K.soft, M, { fontFeatureSettings: "tnum" }), name = (m, at) => say(m[0], narrow ? 13 : 15, FontWeight.Normal, K.ink, at);  const row = (i, m) => Row(M.fillMaxWidth().fillParentMaxHeight(1 / k).clickable(action("pick", { i })), MID, narrow ? Column(M.weight(1), { verticalArrangement: Arrangement.spacedBy(4) }, name(m, M), mins(m)) : [name(m, M.weight(1)), Spacer(M.width(8)), mins(m)],
     IconButton(M.size(32), { onClick: action("forget", { i }) }, Icon("x", M.size(16), { contentDescription: "Forget, " + m[0] })));
   return page(ctx, narrow ? "Recent" : "Recent tasks", ghost(narrow ? "Clear" : "Clear all", "clearRecent", M, memo.length > 0), memo.length ? LazyColumn(M.weight(1).fillMaxWidth(), itemsIndexed(memo, { key: (i, m) => m[0].toLowerCase() }, row)) : null, "No recent tasks"); };
-// The queue: the tasks that wait, the first added at the top. A tap on a row takes its task in, the x removes it, the arrows move it 1 up or down (a widget takes no drags).
+// The queue: a tap on a row takes its task in, the x removes it, the arrows move it.
 const queueView = (ctx, s) => { const narrow = ctx.width < 240, q = s.queue ?? [], full = isFull(s), k = fits(ctx.height - 2 * edge(ctx) - 22, narrow ? 50 : 40, ctx);
   const key = (icon, act, says, id, on, d) => IconButton(M.size(32), { onClick: action(act, { id, d }), enabled: on }, Icon(icon, M.size(20), { contentDescription: says }));
   const row = (i, t) => { const n = (i + 1) + ". " + t[1];   // its place too: 2 lines can hold the same task
@@ -171,7 +174,7 @@ const queueView = (ctx, s) => { const narrow = ctx.width < 240, q = s.queue ?? [
   return page(ctx, narrow || !q.length ? "Queue" : "Queue: " + q.length + (q.length > 1 ? " tasks" : " task"), ghost(full ? "Full" : narrow ? "Add" : "Add task", "add", M, !full, { q: 1 }), q.length ? LazyColumn(M.weight(1).fillMaxWidth(), itemsIndexed(q, { key: (i, t) => t[0] }, row)) : null, "Queue is empty"); };
 
 widget = {
-  // phase: idle, ready (estimated), run. hold: when the clock was paused. late: the bell rang. log, spent: by day. tasks: the last 20. memo: recent tasks with their minutes. wall: the ground. asked: the times of the last 30 estimates. cap, miss, asks: of the versions before.
+  // phase: idle, ready, run. log, spent: by day. tasks: the last 20. memo: recent tasks. asked: the times of the last 30 estimates. cap, miss, asks: of the versions before.
   // queue: the tasks that wait, [id, name, the minutes if it was put back]. qn: the last id. from: the queue id of the task that is on.
   initialState: { phase: "idle", task: "", est: 0, by: "you", start: 0, end: 0, last: null, log: {}, help: null, hold: 0, late: false, spent: {}, tasks: [], view: "main", span: 7, page: 0, face: 0, skip: 0, wiped: null, seed: 0, memo: [], asks: [0, 0], cap: 0, wall: 13, asked: null, miss: 0, queue: [], qn: 0, from: 0, sure: false },
   refreshMinutes: 720, leftOut: { small: ["less", "more", "pause", "zero", "history", "back", "span", "older", "later", "face", "cheer", "recent", "pick", "forget", "clearRecent", "wall", "stay", "queue", "next", "drop", "move", "erase"], tall: ["move"] },
@@ -183,7 +186,7 @@ widget = {
     return [...midnights(ctx.now).filter(night => marks.every(at => Math.abs(night.at - at) >= STEP)), ...marks.map(at => ({ at, state: {} }))].sort((a, b) => a.at - b.at);
   },
   actions: {
-    // The typed task. With q it joins the end of the queue. Else it comes in to start: with the time it had before, or Claude's estimate, or 10 minutes for the person to set.
+    // The typed task. With q it joins the queue. Else it comes in to start, with its old time, Claude's estimate, or 10 minutes.
     // The app refuses a 31st estimate in a day. So the widget keeps the times of its last 30 and asks only once the first of them is 24 hours old.
     async add(ctx, a) {
       const s = ctx.state, now = ctx.now; Object.assign(s, settle(s, now, ctx.timeZone));
@@ -300,22 +303,22 @@ widget = {
       : !last ? "" : usedOf(last) < 0 ? pick(room, 13, "Not finished in " + last.est + " min", "Not finished") : pick(room, 13, "Done in " + clock(usedOf(last) * 1000) + " of " + last.est + " min", "Done in " + clock(usedOf(last) * 1000));
     const metaLine = room => !live && !last && queue.length ? Row(M.heightIn({ min: 16 }), say("Next:", 13, FontWeight.Normal, K.soft), Spacer(M.width(4)), say(queue[0][1], 13, FontWeight.Normal, K.soft, M.weight(1)))   // with no task: the first of the queue
       : say(meta(room) || " ", 13, FontWeight.Normal, hot ? K.accent : K.soft, M.heightIn({ min: 16 }));
-    // Today's count: W in green, L in red, each with its share where the room allows. how: joined (small), stack (2 rows), shrink (may take smaller type).
+    // Today's count: W in green, L in red. how: joined (small), stack (2 rows), shrink.
     const tally = (size, room, how) => {
       if (how === "joined") return Row(MID, say("W: " + wins, size, FontWeight.SemiBold, GREEN, M, tnum), Spacer(M.width(12)), say("L: " + losses, size, FontWeight.SemiBold, RED, M, tnum));      const cell = (letter, text, color, n, m = M) => Row(MID, say(letter, n, FontWeight.Normal, K.soft, m), Spacer(M.width(4)), say(text, n, FontWeight.SemiBold, color, M, tnum));
       if (how === "stack") return Column({ verticalArrangement: Arrangement.spacedBy(4) }, cell("W:", per(wins, losses), GREEN, 13, M.width(18)), cell("L:", per(losses, wins), RED, 13, M.width(18)));      const forms = [[per(wins, losses), per(losses, wins)], [per(wins, losses), losses], [wins, losses]], sizes = how === "shrink" && size > 13 ? [size, 13] : [size];
       let n = sizes[sizes.length - 1], form = forms[2];
       search: for (const each of forms) for (const z of sizes) if ((widthOf("W:L:", z) + widthOf(each[0] + "" + each[1], z)) * 1.08 + 20 <= room) { n = z; form = each; break search; }
       return Row(MID, cell("W:", form[0], GREEN, n), Spacer(M.width(12)), cell("L:", form[1], RED, n)); };
-    // While a task is on: the person's round picture and a quote in a bubble. A tap changes either, and the quote changes every 5 minutes.
+    // While a task is on: the round picture and a quote. A tap changes either.
     const turn = run ? Math.max(0, Math.floor(((s.hold || ctx.now) - s.end) / STEP) + 24) : 0, nth = (s.seed ?? 0) + turn * 7 + (s.skip ?? 0) * 11, face = (s.face ?? 0) % FACES;
     const told = (room, high, most) => { const held = [];   // the texts that a bubble with this room holds whole, each on even lines, in the larger type where that fits
       for (const text of hot ? capped : QUOTES) for (const size of [15, 13]) { const lines = wrap(text, size, room * 0.92); if (lines && lines.length <= most && lines.length * size * 1.3 * f <= high) { held.push({ lines, size }); break; } }
       return held.length ? held[hot ? 0 : nth % held.length] : null; };
     const bubble = (q, fill, ink, tail = true) => Box({ contentAlignment: Alignment.CenterStart }, tail ? Box(M.padding({ start: 2 }).size(9).rotate(45).background(fill)) : null,
       Box(M.padding({ start: tail ? 6 : 0 }).background(fill, RoundedCornerShape(12)).padding({ horizontal: 10, vertical: 6 }), Text(q.lines.join("\n"), { fontSize: q.size, lineHeight: q.size * 1.3, fontWeight: FontWeight.Medium, color: ink, letterSpacing: 0, maxLines: q.lines.length })));
-    // The round picture is a window of 40 on the sheet of 200 by 120: the sheet is moved so that the picture's cell stands in it.
-    // With the day's estimates used up, a quiet notice takes the whole row, with the time when they are back. It stays until less, more or Start.
+    // The round picture is a window of 40 on the sheet.
+    // With the day's estimates used up, a quiet notice takes the whole row.
     const cheer = (room, high, m, most = 4) => { const q = told(room - (hot ? 22 : 68), high - 12, most);
       if (hot) return Row(m, MID, q ? bubble(q, K.box, K.ink, false) : null);
       return Row(m, MID, Box(M.size(40).clip(CircleShape).clickable(action("face")), { contentAlignment: Alignment.Center }, Image(SHEET, M.requiredSize(200, 120).absoluteOffset((2 - face % 5) * 40, (1 - Math.floor(face / 5)) * 40), { contentScale: ContentScale.FillBounds, contentDescription: "Picture " + (face + 1) + " of " + FACES + ". A tap shows the next one" })),
@@ -324,21 +327,21 @@ widget = {
     const plain = LinearProgressIndicator(M.fillMaxWidth().height(12).clip(CircleShape).semantics({ contentDescription: "Time used" }), run && !paused && !late ? { during: [s.start, s.end], color: K.accent, trackColor: K.track }
       : { progress: run ? Math.min(1, Math.max(0, ((s.hold || ctx.now) - s.start) / (s.end - s.start))) : 0, color: late ? RED : K.accent, trackColor: K.track });
     const bar = run ? plain : gap(12);   // before the start no bar shows, and its room stays free
-    // Over the main control: less and more before the start, pause and continue after it, and with no task the way to the recent ones.
+    // Over the main control: less and more, the pause, or the recent tasks.
     const flat = (act, on, shape = RoundedCornerShape(11)) => M.weight(1).height(32).alpha(on ? 1 : 0.45).clip(shape).background(K.box).border(hot ? 2 : 1, hot ? ALERT : K.line, shape).clickable(action(act), { enabled: on });
     const step = (icon, text, act, on, cell) => Row(flat(act, on).semantics({ contentDescription: text === "less" ? "Less time" : "More time" }), { ...MID, horizontalArrangement: Arrangement.Center },
-      Icon(icon, M.size(16), { tint: K.ink, bold: true }), cell >= 58 ? [Spacer(M.width(1)), say(text, 13, FontWeight.Medium, K.ink)] : null);   // in a narrow cell the sign alone. A red frame while the minutes are the person's to set: it goes at a tap on either, or at Start
+      Icon(icon, M.size(16), { tint: K.ink, bold: true }), cell >= 58 ? [Spacer(M.width(1)), say(text, 13, FontWeight.Medium, K.ink)] : null);   // a red frame while the minutes are the person's to set
     const second = (room, high = 32, more = true) => ready ? Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.spacedBy(6) }, step("minus", "less", "less", s.est > 1, (room - 6) / 2), step("add", "more", "more", s.est < 120, (room - 6) / 2))
       : run ? Row(M.fillMaxWidth().height(32).clip(CircleShape).clickable(action("pause")), MID, Box(M.size(32).background(K.box, CircleShape), { contentAlignment: Alignment.Center }, Icon(paused ? "playFilled" : "pauseFilled", M.size(20), { tint: K.ink })), Spacer(M.width(8)), say(paused ? "Continue" : "Pause", 13, FontWeight.Medium, K.ink))
       : more ? big("recent", high, fit(room - 24, 13, "Recent tasks", "Recent")) : null;
-    // With no task: the reset, and under it the historical data, as wide as their side. In a low cell they stand in a row.
+    // With no task: the reset and the historical data.
     const HIST = "Historical data", big = (act, high, text) => ghost(text, act, M.fillMaxWidth(), true, undefined, high);
     const keys = (room, high, space = high < 36 ? 6 : 8) => Column(M.fillMaxWidth(), { verticalArrangement: Arrangement.spacedBy(space) }, big("zero", high, fit(room - 24, 13, "Reset count", "Reset")), big("history", high, fit(room - 24, 13, HIST, "History")));
     const keysRow = room => { const [a, b] = [["Reset count", HIST], ["Reset", HIST]].find(pair => (widthOf(pair[0], 13) + widthOf(pair[1], 13)) * 1.08 + 50 <= room) ?? ["Reset", "History"];      return Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.spacedBy(8) }, ghost(a, "zero"), ghost(b, "history")); };
-    // The main control, in the same place in each state: the next task (the queue's first, or a typed one), start it, call it done. canHold: the cell has the pause.
+    // The main control, in the same place in each state. canHold: the cell has the pause.
     const main = (m, room, high = 40, canHold = true) => { const [text, act, icon] = paused && !canHold ? [pick(room - 36, 15, "Continue", "Go on"), "pause", "playFilled"] : run ? [fit(room - 28, 15, "I\u0027m finished", "Finished", "Done"), "done"] : ready ? ["Start", "start", "playFilled"] : [fit(room - 28, 15, "Next task", "Next"), !small && queue.length ? "next" : "add"];
       return pill(text, action(act), "#5A8AF0", "#FFFFFF", m, high, room >= text.length * 9 + 70 ? icon : null); };
-    // With no task, in the bar's place: 1 pill in 2 parts. Add task takes a task's name for later, and its end part opens the queue.
+    // With no task: 1 pill in 2 parts, Add task and the queue.
     const lane = (W, H) => { const full = isFull(s), line = () => Box(M.size(18, 2).background(K.ink, CircleShape)), part = (m, act, on, kid) => Box(m.fillMaxHeight().background(Color(0x40FFFFFF)).clickable(act, { enabled: on }), { contentAlignment: Alignment.Center }, kid);
       return Row(M.fillMaxWidth().height(H).clip(CircleShape), { horizontalArrangement: Arrangement.spacedBy(2) }, part(M.weight(1), action("add", { q: 1 }), !full, say(full ? fit(W - 66, 15, "Queue full", "Full") : fit(W - 66, 15, "Add task", "Add"), 15, FontWeight.Bold, K.ink)),
         part(M.width(44), action("queue"), true, Column(M.semantics({ contentDescription: "Queue, " + queue.length + (queue.length === 1 ? " task" : " tasks") }), { verticalArrangement: Arrangement.spacedBy(3) }, Box(M.size(18, 7).border(2, K.ink, CircleShape)), line(), line()))); };
@@ -349,7 +352,7 @@ widget = {
       return root(Column(M.fillMaxSize().padding(E), top(two ? 2 : 1), gap(4), heroOf(w, 28, beside), under ? say(word, 13, FontWeight.Normal, K.soft) : null, rest - (showBar ? 20 : 0) >= 22 ? [gap(6), tally(13, w, "joined")] : null,
         Spacer(M.weight(1)), showBar ? bar : null, gap(12), main(M.fillMaxWidth(), w, 40, false)), false);   // in the small cell a ground that takes taps would be most of the widget
     }
-    // Wide, the cell this is made for. Start side: the task, its time, the row over the main control. End side: today's count, then the picture with its bubble and the bar of blocks, or with no task the 2 keys and the queue's pill.
+    // Wide, the cell this is made for: the task and the main control at the start side, the count, then the picture or the keys at the end side.
     const L = Math.max(132, Math.round(w * 0.4)), R = w - L - 12, stacked = R < 160, countHigh = Math.ceil((stacked ? 26 : 15) * 1.17 * ctx.fontScale) + (stacked ? 6 : 2), low = h < 137, mainHigh = low ? 36 : 40, barHigh = low ? 28 : mainHigh;
     if (wide && w >= 272 && h >= 127 && h >= countHigh + 16 + Math.max(barHigh + 40, 2 * mainHigh)) {
       const near = low ? 2 : 4, free = h - countHigh - mainHigh, roomy = free >= 2 * mainHigh + 24, keyHigh = roomy ? mainHigh : Math.min(mainHigh, Math.floor((free - 12 - near * 2) / 2)), rowHigh = live || keyHigh < 32 ? 32 : keyHigh;   // with no task: 2 keys over the queue's pill, and beside the lower one the key of the recent tasks, as high
@@ -362,12 +365,12 @@ widget = {
             : [Spacer(M.weight(1)), keyHigh >= 32 ? keys(R, keyHigh, roomy ? 8 : 6) : keysRow(R), gap(near * 2), lane(R, mainHigh)],
           tip ? Box(M.fillMaxWidth().height(tipHigh).padding({ top: 1 }), { contentAlignment: Alignment.TopCenter },            say(fit(R, 11, "tap for manual refresh", "tap to refresh"), 11, FontWeight.Normal, K.soft, run && !paused && !late ? M : M.alpha(0))) : null)));
     }
-    // A low or narrow wide cell, down to a phone on its side: the head with the count, the hero beside the main control, and under them the row of the state.
+    // A low or narrow wide cell: the head with the count, the hero beside the main control, then the row of the state.
     if (wide && h < 189) { const longer = w >= 300, pw = longer ? 104 : 76, room = w - 8 - pw, third = h >= 112;
       return root(Column(M.fillMaxSize().padding({ horizontal: E }), { verticalArrangement: Arrangement.Center }, top(1, tally(15, 0), w - 104), gap(4),
         Row(M.fillMaxWidth(), { ...MID, horizontalArrangement: Arrangement.spacedBy(8) }, Box(M.weight(1), heroOf(room, 28, run)), main(M.width(pw), longer ? 132 : 0, 40, third)),
         third ? [gap(12), live ? Row(M.fillMaxWidth(), { ...MID, horizontalArrangement: Arrangement.spacedBy(12) }, Box(M.width(130), second(130)), Box(M.weight(1), bar)) : keysRow(w)] : null)); }
-    // Tall, large and a narrow wide cell: the same parts in 1 column, as many as the height holds, then a short list of counts.
+    // Tall, large and a narrow wide cell: the same parts in 1 column.
     const most = w / f >= 150 && h >= 400 ? 34 : 28, two = twoLines(w, own), high = large ? 44 : 40, side = w >= 190, walled = w >= 130;
     let room = h - (two ? 39 : 20) - 36 - (most > 28 ? 40 : 33) - 16 - 12 - high - (live ? 40 : 0);
     const take = n => room >= n && ((room -= n), true);
