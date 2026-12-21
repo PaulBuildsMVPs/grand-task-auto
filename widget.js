@@ -73,7 +73,7 @@ const QUOTES = ["Keep going.", "Believe in yourself.", "Take a real stab at it."
   "Love your work.", "You're doing great.", "Proud of you for starting.", "Good on you. Keep it up.", "Look at you go.", "That's the spirit.", "You're on a roll.", "I'm in your corner.", "Nice one. Keep it rolling.", "You make it look easy.",
   "A journey of a thousand miles begins with a single step.", "Well begun is half done.", "Little by little, a little becomes a lot.", "Rome wasn't built in a day.", "Slow and steady wins the race.", "Fall seven times, stand up eight.", "Where there's a will, there's a way.",
   "One thing at a time, and that done well.", "The hardest part was starting, and you've done that.", "Every minute on it makes it a minute smaller.", "It does not matter how slowly you go as long as you do not stop.", "Never put off till tomorrow what you can do today.", "You only have to do the next small bit.", "Do what you can, with what you have, where you are."];
-const CAPPED = ["Daily limit reached", "Limit reached"];   // the day's estimates are used up: the bubble says so, and when they are back
+const CAPPED = ["Auto-estimate limit reached", "Estimate limit reached", "Limit reached"];   // the day's estimates are used up: the bubble says so, and when they are back
 const pad = n => String(n).padStart(2, "0");
 const FACES = 15, SHEET = "https://raw.githubusercontent.com/PaulBuildsMVPs/grand-task-auto/main/avatars/sheet.jpg";   // the person's own pictures on 1 sheet, 5 by 3. One download holds them all, so a tap on the round one shows the next at once
 const ticks = ms => { const t = Math.max(0, Math.round(ms / 1000)); return (t >= 3600 ? Math.floor(t / 3600) + ":" : "") + pad(Math.floor(t / 60) % 60) + ":" + pad(t % 60); };   // as the phone's clock writes it: 07:42, 1:02:03
@@ -264,7 +264,7 @@ widget = {
     const log = s.log ?? {}, [wins, losses] = log[today] ?? [0, 0], per = (a, b) => a + (a + b ? " (" + share(a, a + b) + "%)" : ""), memo = s.memo ?? [], hot = ready && s.by === "cap";   // hot: the day's estimates are used up, and the bubble and the 2 keys say so
     const until = backAt(s), part = o => formatOf(ctx.locale, { ...o, timeZone: ctx.timeZone }).format(new Date(until));   // the day too, as 15 Oct 7:50am: the estimates can be back tomorrow
     const back = hot && until > ctx.now ? part({ day: "numeric" }) + "\xA0" + part({ month: "short" }) + " " + part({ hour: "numeric", minute: "2-digit", hour12: ctx.units?.hours !== 24 }).replace(/\s/g, "").toLowerCase() : "";
-    const capped = back ? ["Daily limit reached - resets " + back, "Limit reached - resets " + back, "Limit resets " + back, ...CAPPED] : CAPPED;
+    const capped = back ? ["Auto-estimate limit resets " + back, "Estimate limit resets " + back, "Limit resets " + back, ...CAPPED] : CAPPED;
     const root = ground, gap = n => Spacer(M.height(n));
     // The head: the task, the undo at the top end (after the bell: a stop), the hero and 1 line under it.
     const canUndo = (run && !late) || ready || (!live && (s.wiped || (last && !last.fixed && ctx.now < last.end))), name = live ? s.task : last ? last.task : APP, own = !live && !last;
