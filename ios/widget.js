@@ -52,7 +52,7 @@ const lines = (q, cpl) => q.split(" ").reduce((all, w) => { const l = all[all.le
 
 widget = {
   layout: 2,
-  initialState: { phase: "idle", est: FIRST, start: 0, end: 0, hold: 0, late: false, last: null, log: {}, spent: {}, tasks: [], view: "main", span: 7, face: 0, skip: 0, seed: 0, wall: 0, wiped: null },
+  initialState: { phase: "idle", est: FIRST, start: 0, end: 0, hold: 0, late: false, last: null, log: {}, spent: {}, tasks: [], view: "main", span: 7, face: 0, skip: 0, seed: 0, wall: 0, wiped: null, sure: false },
   refreshMinutes: 60,
   load(ctx) { Object.assign(ctx.state, settle(ctx.state, ctx.now, ctx.timeZone)); },
   // Pictures ahead, 5 minutes apart at least: the bell, a new quote each 5 minutes, and each midnight a new day's count. The blocks light by themselves.
@@ -86,14 +86,16 @@ widget = {
     zero(ctx) { const s = ctx.state, day = dayOf(ctx.now, ctx.timeZone); if (s.phase !== "idle") return;   // today's count back to 0. The undo brings it back
       const log = { ...s.log }, spent = { ...s.spent }, tasks = s.tasks ?? []; s.wiped = { day, log: log[day] ?? [0, 0], spent: spent[day] ?? 0, tasks, last: s.last };
       delete log[day]; delete spent[day]; Object.assign(s, { log, spent, tasks: tasks.filter(t => t[3] !== day), last: s.last ? { ...s.last, fixed: true } : null }); },
-    history(ctx) { ctx.state.view = "history"; },
-    back(ctx) { ctx.state.view = "main"; },
+    history(ctx) { Object.assign(ctx.state, { view: "history", sure: false }); },
+    back(ctx) { Object.assign(ctx.state, { view: "main", sure: false }); },
+    // All the days' counts, times and tasks go, today's too, once a second tap says yes. No undo brings them back.
+    erase(ctx, a) { const s = ctx.state; if (a?.yes) Object.assign(s, { log: {}, spent: {}, tasks: [], last: null, wiped: null }); s.sure = a?.yes == null; },
     span(ctx) { ctx.state.span = ctx.state.span === 30 ? 7 : 30; },
     face(ctx) { ctx.state.face = ((ctx.state.face ?? 0) + 1) % FACES; },
     wall(ctx) { ctx.state.wall = ((ctx.state.wall ?? 0) + 1) % WALLS.length; },
     cheer(ctx) { ctx.state.skip = ((ctx.state.skip ?? 0) + 1) % QUOTES.length; },
   },
-  leftOut: { small: ["less", "more", "pause", "undo", "stop", "zero", "history", "back", "span", "wall", "face", "cheer"], medium: ["cycle"], large: ["cycle"], extraLarge: ["cycle"] },
+  leftOut: { small: ["less", "more", "pause", "undo", "stop", "zero", "history", "back", "span", "wall", "face", "cheer", "erase"], medium: ["cycle"], large: ["cycle"], extraLarge: ["cycle"] },
   extraWide: ctx => widget.render(ctx),
   render(ctx) {
     const s = settle(ctx.state, ctx.now, ctx.timeZone), f = ctx.family, today = dayOf(ctx.now, ctx.timeZone), wall = WALLS[(s.wall ?? 0) % WALLS.length];
@@ -102,7 +104,7 @@ widget = {
     const canUndo = run ? !late : ready || !!s.wiped || !!(s.last && !s.last.fixed && ctx.now < s.last.end);
     const T = (v, font, weight = "regular", color = INK, o = {}) => Text(String(v), { font, weight, color, lineLimit: 1, ...o }), G = (v, font = 13, o = {}) => T(v, font, "regular", GRAY, o);
     const main = (label, action, o = {}) => Button({ action }, HStack({ spacing: 6, height: o.h ?? 40, maxWidth: "infinity", background: BTN, clip: "capsule" }, o.icon ? Icon(o.icon, { font: 17, weight: "bold", color: INK }) : null, T(label, 15, "bold")));
-    const PLATE = wall.pic ? "#00000052" : BOX, quiet = (label, action, o = {}) => Button({ action, hidden: !!o.hidden }, HStack({ spacing: 4, height: 32, padding: { horizontal: o.tight ? 6 : 12 }, background: PLATE, clip: "capsule", border: { color: LINE, width: 1 }, ...(o.wide ? { maxWidth: "infinity" } : o.w ? { width: o.w } : {}) },
+    const PLATE = wall.pic ? "#00000052" : BOX, quiet = (label, action, o = {}) => Button({ action, hidden: !!o.hidden, ...(o.args ? { args: o.args } : {}) }, HStack({ spacing: 4, height: 32, padding: { horizontal: o.tight ? 6 : 12 }, background: PLATE, clip: "capsule", border: { color: LINE, width: 1 }, ...(o.wide ? { maxWidth: "infinity" } : o.w ? { width: o.w } : {}) },
       o.icon ? Icon(o.icon, { font: 13, weight: "bold", color: INK }) : null, T(label, 13, "semibold")));
     const round = (icon, label, action, hidden = false, o = {}) => Button({ action, hidden }, Icon(icon, { label, font: 17, color: INK, width: 32, height: 32, ...o }));
     const undoKey = late ? round("x", "Not finished", "stop") : round("arrow-bend-up-left", "Undo", "undo", !canUndo), wallKey = round("image-square", "Background: " + wall.name + ". A tap shows the next one", "wall", false, { frameAlign: "trailing" });
@@ -128,10 +130,10 @@ widget = {
       return HStack({ spacing: 0, align: "center", width: room }, Button({ action: "face" }, Image(faceOf(s.face ?? 0), { mode: "fill", width: d, height: d, clip: "circle", label: "Picture " + ((s.face ?? 0) % FACES + 1) + " of 15. A tap shows the next one" })),
         Button({ action: "cheer" }, HStack({ spacing: 0, width: room - d, height: Math.max(d, Math.ceil(most * font * 1.2 + 3 * (most - 1) + 10)) }, Rectangle({ fill: BAND, width: 9, height: 9, rotation: 45, margin: { leading: 4, trailing: -5 } }),
           Text(lines(q, cpl).join("\n"), { font, weight: "medium", color: ON_BAND, lineLimit: most, padding: { horizontal: 10, vertical: 4 }, minHeight: 32, background: BAND, cornerRadius: 12, label: q + ". A tap shows another" }), Spacer({ minLength: 0 })))); };
-    // The bar: blocks in a dark frame, lit whole, one more at each step of the time. Before the start it says what to press, and takes the tap. With no task its blocks are pale.
+    // The bar: blocks in a dark frame, lit whole, one more at each step of the time. It shows from the start on: before it, its room stays free. With no task its blocks are pale.
     const bar = (w, h) => { const inset = Math.round(h * 0.16), bh = h - 2 * inset - 2, bw = Math.min(bh, Math.floor((w - 2 * inset - 2 - (N - 1) * 3) / N)), B = (s.end - s.start) / (N - 1), at = s.hold || ctx.now;
       const frame = { width: w, height: h, background: idle ? "#05070D4D" : wall.bar ?? "#05070D", cornerRadius: Math.round(h * 0.22), border: { color: idle ? "#9BA1AB66" : "#9BA1AB", width: 1.5 } };
-      if (ready) return Button({ action: "start" }, ZStack(frame, T(w >= 176 ? "Press Start to Play" : "Press Start", 13, "medium", "#8A919C")));
+      if (ready) return Rectangle({ fill: "clear", width: w, height: h });
       const block = i => { const due = Math.round(s.start + i * B);
         if (live) return ZStack({ width: bw, height: bh, cornerRadius: 2 }, Progress({ timerInterval: [due - 1000, due], tint: "#8FA3FF", width: bw, scale: bh / 3 }), Rectangle({ fill: SHEEN, width: bw, height: bh }));   // the bar is about 4 high: drawn larger than the block, so the cut leaves it square
         return RoundedRectangle({ radius: 2, width: bw, height: bh, fill: idle ? "#FFFFFF1F" : late ? OVER : at >= due - 500 ? BLOCK : "#FFFFFF1F" }); };
@@ -146,7 +148,10 @@ widget = {
     const hours = sec => sec >= 3600 ? (sec / 3600).toFixed(1) + " h" : Math.round(sec / 60) + " min";
     const stat = (label, value) => VStack({ align: "leading", spacing: 2, maxWidth: "infinity", frameAlign: "leading" }, G(label, 13), T(value, 15, "semibold"));
     const stats = HStack({ spacing: 8 }, stat("Tasks", sum.a + sum.b), stat("In time", sum.a + sum.b ? share(sum.a, sum.a + sum.b) + "%" : "0%"), stat("Time", hours(sum.sec)));
-    const head = (title, w) => HStack({ spacing: 8, height: 32, width: w }, round("caret-left", "Back", "back"), T(title, 17, "semibold", INK, { maxWidth: "infinity", frameAlign: "leading" }), quiet(span === 7 ? "30 days" : "7 days", "span", { w: 76 }));
+    const head = (title, w) => HStack({ spacing: 8, height: 32, width: w }, round("caret-left", "Back", "back"), T(title, 17, "semibold", INK, { maxWidth: "infinity", frameAlign: "leading" }), round("trash", "Delete all data", "erase"), quiet(span === 7 ? "30 days" : "7 days", "span", { w: 76 }));
+    // After a tap on the bin: the question, in the head's place, with the No first. Yes deletes every day.
+    const ask = w => VStack({ align: "leading", spacing: 8, width: w }, T("This will delete all historical data and can not be reversed. Are you sure?", 15, "regular", INK, { lineLimit: 4, maxWidth: "infinity", frameAlign: "leading" }),
+      HStack({ spacing: 8 }, quiet("Cancel", "erase", { wide: true, args: { yes: 0 } }), quiet("Yes, delete all", "erase", { wide: true, args: { yes: 1 } })));
     const row = (t, hgt) => { const [est, used, won, , start] = t; return HStack({ spacing: 8, height: hgt, maxWidth: "infinity" }, T(won ? "Made it" : "Too slow", 15, "semibold", won ? GREEN : RED, { width: 80, frameAlign: "leading" }),
       G(used >= 0 ? clock(used * 1000) + " of " + est + " min" : "Not finished, " + est + " min", 15, { maxWidth: "infinity", frameAlign: "leading" }), G(formatOf(ctx.locale, { hour: "numeric", minute: "2-digit", hour12: ctx.units?.hours !== 24, timeZone: ctx.timeZone }).format(new Date(start)), 13)); };
     const list = (w, k) => (s.tasks ?? []).length ? List({ id: "tasks", spacing: 0 }, Header({ height: 32 }, T("Last tasks", 15, "semibold", INK, { maxWidth: "infinity", frameAlign: "leading", minScale: 0.8 })), (s.tasks ?? []).map(t => row(t, k)))
@@ -170,6 +175,7 @@ widget = {
         : main(idle ? "Next task" : "Finished", idle ? "next" : "done")));
     if (f === "medium") {
       const L = 138, R = 302 - L - 12;
+      if (view && s.sure) return root(ask(302), Spacer({ minLength: 0 }));
       if (view) return root(head(span === 7 ? "Last 7 days" : "Last 30 days", 302), note(), Spacer({ minLength: 0 }), HStack({ spacing: 16, align: "bottom" }, strip(186, 52), VStack({ align: "leading", spacing: 4, maxWidth: "infinity" },
         G("Tasks " + (sum.a + sum.b), 13), G("In time " + (sum.a + sum.b ? share(sum.a, sum.a + sum.b) : 0) + "%", 13), G("Time " + hours(sum.sec), 13))));
       const col = { align: "leading", spacing: 0, width: L, maxHeight: "infinity" }, gap = n => Spacer({ minLength: n });
@@ -180,10 +186,11 @@ widget = {
         idle ? HStack({ spacing: 8 }, quiet("Reset", "zero", { wide: true }), quiet("History", "history", { wide: true })) : talk(R, 2, 13), gap(4), bar(R, 32));
       return root(HStack({ spacing: 12, ...FULL, align: "top" }, left, right));
     }
-    if (f === "extraWide") return root(HStack({ spacing: 32, align: "top", ...FULL }, view ? VStack({ align: "leading", spacing: 12, width: 335 }, head(span === 7 ? "Last 7 days" : "Last 30 days", 335), note(), stats, strip(335, 150)) : big(335),
+    if (f === "extraWide") return root(HStack({ spacing: 32, align: "top", ...FULL }, view ? VStack({ align: "leading", spacing: 12, width: 335 }, s.sure ? ask(335) : [head(span === 7 ? "Last 7 days" : "Last 30 days", 335), note(), stats], strip(335, 150)) : big(335),
       VStack({ spacing: 12, width: 335, maxHeight: "infinity" }, view ? list(335, 36) : panel(335, 210, true))));
     const sums = G(count(sum.a + sum.b, "task") + " \u00b7 " + (sum.a + sum.b ? share(sum.a, sum.a + sum.b) : 0) + "% in time \u00b7 " + hours(sum.sec), 13);
-    if (view) return root(head(span === 7 ? "Last 7 days" : "Last 30 days", 302), VStack({ align: "leading", spacing: 8, padding: { top: 4 } }, note(), f === "extraLarge" ? stats : null, strip(302, f === "extraLarge" ? 190 : 52), f === "extraLarge" ? null : sums),
+    if (view) return root(s.sure ? ask(302) : head(span === 7 ? "Last 7 days" : "Last 30 days", 302),   // with the question up, the large size gives the days' room to the list
+      VStack({ align: "leading", spacing: 8, padding: { top: 4 } }, s.sure ? null : note(), f === "extraLarge" && !s.sure ? stats : null, f === "extraLarge" || !s.sure ? strip(302, f === "extraLarge" ? 190 : 52) : null, f === "extraLarge" || s.sure ? null : sums),
       VStack({ spacing: 0, padding: { top: 4 }, ...FULL }, list(302, 32)));
     if (f === "extraLarge") return root(big(302), Spacer({ minLength: 0 }), panel(302, 84, true));
     return root(big(302));
