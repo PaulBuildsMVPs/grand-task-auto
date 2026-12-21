@@ -26,9 +26,8 @@ Claude widgets can't be passed from one account to another, so your own Claude b
 
 You need:
 
-- An Android phone on Android 12 or later, with the latest Claude app and an up-to-date Android System WebView (140 or later)
-- A Claude Pro, Max or Ultra plan. Widgets are in beta on these.
-- iPhone with iOS 26.4 or later, with the latest Claude app (I have not tested this widget on iPhone yet – text entry is not possible on iPhone widgets so only the duration selector is available)
+- An Android phone on Android 12 or later, with the latest Claude app, an up-to-date Android System WebView (140 or later) and a Claude Pro, Max or Ultra plan. Widgets are in beta on these.
+- Alternatively an iPhone with iOS 26.4 or later, with the latest Claude app (I have not tested this widget on iPhone yet – text entry is not possible on iPhone widgets so only the duration selector is available)
 
 Steps:
 
