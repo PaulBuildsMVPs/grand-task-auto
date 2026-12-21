@@ -145,17 +145,27 @@ widget = {
         return [VStack({ spacing: 4, width: col }, VStack({ spacing: 0, width: cw, height: h }, Spacer({ minLength: 0 }), a ? Capsule({ fill: GREEN, width: cw, height: Math.max(cw, a * unit) }) : null,
           b ? Capsule({ fill: RED, width: cw, height: Math.max(cw, b * unit) }) : null, a + b ? null : Circle({ fill: d === today ? INK : "#FFFFFF4D", width: cw, height: cw })),
           span === 7 ? G(sayDay(d, ctx.locale, { weekday: col < 36 ? "narrow" : "short" }), 13, d === today ? { color: INK, weight: "semibold" } : {}) : null)]; }))); };
-    const hours = sec => sec >= 3600 ? (sec / 3600).toFixed(1) + " h" : Math.round(sec / 60) + " min";
+    const hours = sec => sec < 3570 ? Math.round(sec / 60) + "min" : (sec / 3600).toFixed(1) + " hours";   // 34min, 1.1 hours
     const stat = (label, value) => VStack({ align: "leading", spacing: 2, maxWidth: "infinity", frameAlign: "leading" }, G(label, 13), T(value, 15, "semibold"));
     const stats = HStack({ spacing: 8 }, stat("Tasks", sum.a + sum.b), stat("In time", sum.a + sum.b ? share(sum.a, sum.a + sum.b) + "%" : "0%"), stat("Time", hours(sum.sec)));
-    const head = (title, w) => HStack({ spacing: 8, height: 32, width: w }, round("caret-left", "Back", "back"), T(title, 17, "semibold", INK, { maxWidth: "infinity", frameAlign: "leading" }), round("trash", "Delete all data", "erase"), quiet(span === 7 ? "30 days" : "7 days", "span", { w: 76 }));
+    // The pink key with the bin: Delete all data. With no room for the words, the bin alone.
+    const bin = words => Button({ action: "erase" }, HStack({ spacing: 4, height: 32, ...(words ? { padding: { horizontal: 10 } } : { width: 32 }), background: "#FF8A8A4D", clip: "capsule" },
+      Icon("trash", { font: 15, color: "#FFD9D9", ...(words ? {} : { label: "Delete all data" }) }), words ? T("Delete all data", 13, "semibold", "#FFD9D9") : null));
+    const head = (title, w, withBin) => HStack({ spacing: 8, height: 32, width: w }, round("caret-left", "Back", "back"), T(title, 17, "semibold", INK, { maxWidth: "infinity", frameAlign: "leading" }), withBin ? bin(false) : null, quiet(span === 7 ? "30 days" : "7 days", "span", { w: 76 }));
     // After a tap on the bin: the question, in the head's place, with the No first. Yes deletes every day.
     const ask = w => VStack({ align: "leading", spacing: 8, width: w }, T("This will delete all historical data and can not be reversed. Are you sure?", 15, "regular", INK, { lineLimit: 4, maxWidth: "infinity", frameAlign: "leading" }),
       HStack({ spacing: 8 }, quiet("Cancel", "erase", { wide: true, args: { yes: 0 } }), quiet("Yes, delete all", "erase", { wide: true, args: { yes: 1 } })));
-    const row = (t, hgt) => { const [est, used, won, , start] = t; return HStack({ spacing: 8, height: hgt, maxWidth: "infinity" }, T(won ? "Made it" : "Too slow", 15, "semibold", won ? GREEN : RED, { width: 80, frameAlign: "leading" }),
-      G(used >= 0 ? clock(used * 1000) + " of " + est + " min" : "Not finished, " + est + " min", 15, { maxWidth: "infinity", frameAlign: "leading" }), G(formatOf(ctx.locale, { hour: "numeric", minute: "2-digit", hour12: ctx.units?.hours !== 24, timeZone: ctx.timeZone }).format(new Date(start)), 13)); };
-    const list = (w, k) => (s.tasks ?? []).length ? List({ id: "tasks", spacing: 0 }, Header({ height: 32 }, T("Last tasks", 15, "semibold", INK, { maxWidth: "infinity", frameAlign: "leading", minScale: 0.8 })), (s.tasks ?? []).map(t => row(t, k)))
-      : VStack({ spacing: 6, ...FULL }, Icon("flag-checkered", { font: 28, style: "duotone", color: INK, fill: BTN }), G("Your finished tasks show here", 15));
+    // Completed tasks under their dates, the newest day first. Under each day a line and its total, below the column of times. Whole days only, 40 rows at most.
+    const spentOn = t => t[1] < 0 ? t[0] * 60 : t[1], listed = []; for (const d of [...new Set((s.tasks ?? []).map(t => t[3]))]) { const mine = s.tasks.filter(t => t[3] === d); if (listed.length + mine.length + 2 > 40) break;
+      listed.push({ day: d }, ...mine, { sum: mine.reduce((n, t) => n + spentOn(t), 0) }); }
+    const row = (t, hgt) => { if (t.day != null) return HStack({ height: hgt, maxWidth: "infinity", align: "bottom" }, T(sayDay(t.day, ctx.locale), 13, "semibold", GRAY, { maxWidth: "infinity", frameAlign: "leading", padding: { bottom: 4 } }));
+      if (t.sum != null) return VStack({ align: "trailing", spacing: 4, height: hgt, maxWidth: "infinity", frameAlign: "topTrailing" }, Rectangle({ fill: "#FFFFFF73", width: 104, height: 1 }), T("Total: " + hours(t.sum), 13, "semibold"));
+      const [est, used, won, , start] = t; return HStack({ spacing: 8, height: hgt, maxWidth: "infinity" }, T(won ? "Made it" : "Too slow", 15, "semibold", won ? GREEN : RED, { width: 80, frameAlign: "leading" }),
+        G(formatOf(ctx.locale, { hour: "numeric", minute: "2-digit", hour12: ctx.units?.hours !== 24, timeZone: ctx.timeZone }).format(new Date(start)), 13, { width: 62, frameAlign: "leading" }),
+        G(used >= 0 ? hours(used) + " of " + est + "min" : "Not done, " + est + "min", 13, { monospacedDigit: true, maxWidth: "infinity", frameAlign: "trailing" })); };
+    const list = (w, k) => listed.length ? List({ id: "tasks", spacing: 0 }, Header({ height: 32, spacing: 8 }, T("Completed tasks", 15, "semibold", INK, { maxWidth: "infinity", frameAlign: "leading", minScale: 0.8 }), s.sure ? null : bin(false)), listed.map(t => row(t, k)))
+      : VStack({ spacing: 6, ...FULL }, HStack({ spacing: 8, height: 32 }, T("No tasks yet", 15, "semibold", INK, { maxWidth: "infinity", frameAlign: "leading" }), s.sure ? null : bin(true)), Spacer({ minLength: 0 }),
+        Icon("flag-checkered", { font: 28, style: "duotone", color: INK, fill: BTN }), G("Your finished tasks show here", 15), Spacer({ minLength: 0 }));
     const panel = (w, h, title) => VStack({ align: "leading", spacing: 10, width: w }, title ? T(span === 7 ? "Last 7 days" : "Last 30 days", 15, "semibold") : null, stats, strip(w, h));
     // The ground: the color, its shading, and the picture over it, from edge to edge. The words stand 20 inside.
     const root = (...kids) => ZStack({ fullBleed: true, padding: 0, ...FULL, containerBackground: { linear: [wall.ground, wall.ground] }, tint: BTN, color: INK, lineGap: 3 },
@@ -176,7 +186,7 @@ widget = {
     if (f === "medium") {
       const L = 138, R = 302 - L - 12;
       if (view && s.sure) return root(ask(302), Spacer({ minLength: 0 }));
-      if (view) return root(head(span === 7 ? "Last 7 days" : "Last 30 days", 302), note(), Spacer({ minLength: 0 }), HStack({ spacing: 16, align: "bottom" }, strip(186, 52), VStack({ align: "leading", spacing: 4, maxWidth: "infinity" },
+      if (view) return root(head(span === 7 ? "Last 7 days" : "Last 30 days", 302, true), note(), Spacer({ minLength: 0 }), HStack({ spacing: 16, align: "bottom" }, strip(186, 52), VStack({ align: "leading", spacing: 4, maxWidth: "infinity" },
         G("Tasks " + (sum.a + sum.b), 13), G("In time " + (sum.a + sum.b ? share(sum.a, sum.a + sum.b) : 0) + "%", 13), G("Time " + hours(sum.sec), 13))));
       const col = { align: "leading", spacing: 0, width: L, maxHeight: "infinity" }, gap = n => Spacer({ minLength: n });
       const left = idle ? VStack(col, G("Grand Task Auto", 15), result(28, L), last ? G(brief, 13) : null, gap(4), main("Next task", "next"))

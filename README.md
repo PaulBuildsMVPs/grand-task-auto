@@ -54,7 +54,7 @@ If Claude can't open the link, download [widget.js](widget.js) and [widget.json]
 
 - `widget.js`: the widget's code
 - `widget.json`: its name, look and settings
-- `ios/`: the iPhone version, `widget.js` and `widget.json`. You pick the minutes with less and more, since iPhone widgets can't take typed text, so it has no Recent tasks and no queue. Its Delete all data is the bin icon at the top of the history. It also has Lock Screen sizes.
+- `ios/`: the iPhone version, `widget.js` and `widget.json`. You pick the minutes with less and more, since iPhone widgets can't take typed text, so it has no Recent tasks and no queue. Its history lists completed tasks under their dates with a total per day, and Delete all data is the pink bin beside that list (in the medium size, at the top of the history). It also has Lock Screen sizes.
 - `avatars/`: the 15 round pictures, and `sheet.jpg`, which holds all of them for the widget
 - `walls/tiles.png`: the tile texture behind the tile backgrounds
 - `index.html`: the page at the link above
