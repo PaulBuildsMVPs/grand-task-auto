@@ -159,10 +159,10 @@ widget = {
     const big = w => VStack({ align: "leading", spacing: 6, width: w, height: 318 },
       HStack({ spacing: 0, height: 32 }, T("Grand Task Auto", 17, "semibold", INK, { maxWidth: "infinity", frameAlign: "leading" }), undoKey, wallKey), tally(15, w),
       run ? timeRow(48) : ready ? minutes(48) : result(34), idle ? G(meta, 15) : null, Spacer({ minLength: 0 }),
-      on ? talk(w, 2, 15, 44) : VStack({ spacing: 8 }, quiet("Reset count to zero", "zero", { wide: true }), quiet("Historical data (saves at 24:00hrs)", "history", { wide: true })),
+      on ? talk(w, 2, 15, 44) : VStack({ spacing: 8 }, quiet("Reset count", "zero", { wide: true }), quiet("Historical data", "history", { wide: true })),
       bar(w, 40), ready ? steps(8, true) : run ? HStack({ spacing: 0 }, pauseKey, Spacer({ minLength: 0 })) : null,
       main(idle ? "Next task" : ready ? "Start" : "I'm finished", idle ? "next" : ready ? "start" : "done", { icon: ready ? "play" : null, h: 44 }));
-    const view = s.view === "history" && f !== "small";
+    const view = s.view === "history" && f !== "small", note = () => G("Count is saved and reset daily at 24:00 hrs", 13, { maxWidth: "infinity", frameAlign: "leading" });   // the first line of the history
     if (f === "small") return root(VStack({ align: "leading", spacing: 0, ...FULL }, idle ? null : G(live ? "Time left" : late ? "Over time" : paused ? "Paused" : "New task", 13),
       run ? (live ? Text({ timerInterval: [s.start, s.end], countsDown: true, font: 34, weight: "bold", monospacedDigit: true, color: INK, lineLimit: 1, minScale: 0.6 }) : clockText(34)) : ready ? minutes(34) : result(17), idle && last ? G(brief, 15) : null,
       HStack({ spacing: 8, padding: { top: 8 } }, T("W: " + wins, 15, "semibold", GREEN), T("L: " + losses, 15, "semibold", RED)), Spacer({ minLength: 0 }),
@@ -170,7 +170,7 @@ widget = {
         : main(idle ? "Next task" : "Finished", idle ? "next" : "done")));
     if (f === "medium") {
       const L = 138, R = 302 - L - 12;
-      if (view) return root(head(span === 7 ? "Last 7 days" : "Last 30 days", 302), Spacer({ minLength: 0 }), HStack({ spacing: 16, align: "bottom" }, strip(186, 52), VStack({ align: "leading", spacing: 4, maxWidth: "infinity" },
+      if (view) return root(head(span === 7 ? "Last 7 days" : "Last 30 days", 302), note(), Spacer({ minLength: 0 }), HStack({ spacing: 16, align: "bottom" }, strip(186, 52), VStack({ align: "leading", spacing: 4, maxWidth: "infinity" },
         G("Tasks " + (sum.a + sum.b), 13), G("In time " + (sum.a + sum.b ? share(sum.a, sum.a + sum.b) : 0) + "%", 13), G("Time " + hours(sum.sec), 13))));
       const col = { align: "leading", spacing: 0, width: L, maxHeight: "infinity" }, gap = n => Spacer({ minLength: n });
       const left = idle ? VStack(col, G("Grand Task Auto", 15), result(28, L), last ? G(brief, 13) : null, gap(4), main("Next task", "next"))
@@ -180,10 +180,10 @@ widget = {
         idle ? HStack({ spacing: 8 }, quiet("Reset", "zero", { wide: true }), quiet("History", "history", { wide: true })) : talk(R, 2, 13), gap(4), bar(R, 32));
       return root(HStack({ spacing: 12, ...FULL, align: "top" }, left, right));
     }
-    if (f === "extraWide") return root(HStack({ spacing: 32, align: "top", ...FULL }, view ? VStack({ align: "leading", spacing: 12, width: 335 }, head(span === 7 ? "Last 7 days" : "Last 30 days", 335), stats, strip(335, 150)) : big(335),
+    if (f === "extraWide") return root(HStack({ spacing: 32, align: "top", ...FULL }, view ? VStack({ align: "leading", spacing: 12, width: 335 }, head(span === 7 ? "Last 7 days" : "Last 30 days", 335), note(), stats, strip(335, 150)) : big(335),
       VStack({ spacing: 12, width: 335, maxHeight: "infinity" }, view ? list(335, 36) : panel(335, 210, true))));
     const sums = G(count(sum.a + sum.b, "task") + " \u00b7 " + (sum.a + sum.b ? share(sum.a, sum.a + sum.b) : 0) + "% in time \u00b7 " + hours(sum.sec), 13);
-    if (view) return root(head(span === 7 ? "Last 7 days" : "Last 30 days", 302), VStack({ align: "leading", spacing: 8, padding: { top: 8 } }, f === "extraLarge" ? stats : null, strip(302, f === "extraLarge" ? 190 : 52), f === "extraLarge" ? null : sums),
+    if (view) return root(head(span === 7 ? "Last 7 days" : "Last 30 days", 302), VStack({ align: "leading", spacing: 8, padding: { top: 4 } }, note(), f === "extraLarge" ? stats : null, strip(302, f === "extraLarge" ? 190 : 52), f === "extraLarge" ? null : sums),
       VStack({ spacing: 0, padding: { top: 4 }, ...FULL }, list(302, 32)));
     if (f === "extraLarge") return root(big(302), Spacer({ minLength: 0 }), panel(302, 84, true));
     return root(big(302));

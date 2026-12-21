@@ -14,9 +14,9 @@ A Home screen widget for the Claude app on Android. Type a task, Claude estimate
 ## What else it does
 
 - Today's wins and losses sit at the top, each with its percentage, and start again at midnight.
-- **Historical data** shows 7 or 30 days of tasks, the share finished in time, hours per day and your last 20 tasks.
+- **Historical data** shows 7 or 30 days of tasks, the share finished in time, hours per day and your last 20 tasks. **Delete all data** there clears every day's counts, times and tasks, after asking once. Recent tasks and the queue stay.
 - **Recent tasks** brings back a task with the time it had, in one tap. An x forgets one, and Clear all forgets them all.
-- **Add to Queue** saves tasks for later, and the key beside it opens the queue. Tap a task there to load it, the x to remove it, or the arrow to move it up. A task you back out of returns to the queue.
+- **Add task** saves tasks in a queue for later, and the key beside it opens the queue. Tap a task there to load it, the x to remove it, or the arrows to move it up or down. A task you back out of returns to the queue.
 - A round picture and a quote keep you company during a task. Tap the picture to change it, and the quote for another.
 - **Pause** stops the clock, and an undo arrow takes back a mistaken tap.
 - The picture key at the top right changes the background: blue, shaded ones, pitch black, dark grey, tiles in five colours, or two palm street pictures.
