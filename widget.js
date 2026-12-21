@@ -357,7 +357,7 @@ widget = {
         Column(M.weight(1).fillMaxHeight(), Row(M.fillMaxWidth().heightIn({ min: countHigh }), Box(M.weight(1), tally(R - 28 >= 172 ? 15 : 13, R - 28, stacked ? "stack" : "shrink")), wallKey),
           live ? [gap(8), cheer(R, h - countHigh - 16 - barHigh, M.weight(1).fillMaxWidth(), lines > 1 ? 3 : 4), gap(8)] : [gap(roomy ? 8 : 6), keyHigh >= 32 ? keys(R, keyHigh, roomy ? 8 : 6) : keysRow(R), Spacer(M.weight(1))],
           blockBar(R, barHigh, s, ctx.now), tip ? Box(M.fillMaxWidth().height(tipHigh).padding({ top: 1 }), { contentAlignment: Alignment.TopCenter },   // the phone can hold back the redraws of the bar: a tap anywhere but a button draws it anew
-            say(fit(R, 11, "(if sleeping, tap to refresh)", "(tap to refresh)"), 11, FontWeight.Normal, K.soft, run && !paused && !late ? M : M.alpha(0))) : null)));
+            say(fit(R, 11, "tap for manual refresh", "tap to refresh"), 11, FontWeight.Normal, K.soft, run && !paused && !late ? M : M.alpha(0))) : null)));
     }
     // A low or narrow wide cell, down to a phone on its side: the head with the count, the hero beside the main control, and under them the row of the state.
     if (wide && h < 189) { const longer = w >= 300, pw = longer ? 104 : 76, room = w - 8 - pw, third = h >= 112;
