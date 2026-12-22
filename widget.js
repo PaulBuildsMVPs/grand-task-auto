@@ -108,7 +108,7 @@ const close = (s, day, at, won, used) => Object.assign(s, { phase: "idle", hold:
 const isFull = s => (s.queue ?? []).length > 99 || unescape(encodeURIComponent(JSON.stringify(s))).length > 6e4;
 const backAt = s => { const asked = Array.isArray(s.asked) ? s.asked : []; return asked.length >= 30 ? asked[asked.length - 30] + DAY : 0; };
 const begin = (s, text, est, now) => { if (s.last) s.last.fixed = true; Object.assign(s, { phase: "ready", task: text, est, by: "you", from: 0, roll: 0, wiped: null, view: "main", seed: Math.floor(now / 1000) % 997 }); };
-const ghost = (text, act, m = M, enabled = true, args, high = 32) => OutlinedButton(m.height(high), { onClick: action(act, args), enabled, shape: CircleShape, border: BorderStroke(1, K.line), colors: ButtonDefaults.outlinedButtonColors({ contentColor: K.ink }), contentPadding: PaddingValues({ horizontal: 10, vertical: 2 }) }, say(text, 13, MED));
+const ghost = (text, act, m = M, enabled = true, args, high = 32, side = 10) => OutlinedButton(m.height(high), { onClick: action(act, args), enabled, shape: CircleShape, border: BorderStroke(1, K.line), colors: ButtonDefaults.outlinedButtonColors({ contentColor: K.ink }), contentPadding: PaddingValues({ horizontal: side, vertical: 2 }) }, say(text, 13, MED));
 // The bar of the wide cell: blocks in a frame, lit whole. Each block's bar fills within the second before its moment, so the phone redraws then.
 const BLOCK = Brush.verticalGradient([[0, "#3E56DC"], [0.37, "#AEBCFF"], [0.69, "#8FA3FF"], [1, "#405AE1"]]), OVER = Brush.verticalGradient([[0, "#DC4C3F"], [0.37, "#FFC0B8"], [0.69, "#FF9A8F"], [1, "#E14D40"]]);
 const blockBar = (W, H, s, now) => { const run = s.phase === "run", at = s.hold || now, D = Math.max(1, s.end - s.start), inset = Math.round(H * 0.16), bh = H - 2 * inset - 2, room = W - 2 * inset - 2, slim = Math.max(5, Math.round(bh * 0.46)), N = Math.min(12, Math.max(3, Math.floor((room + 3) / (slim + 3)))), bw = Math.min(bh, Math.max(slim, Math.floor((room - (N - 1) * 4) / N))), live = run && !s.hold && !s.late, B = D / (N - 1);
@@ -160,9 +160,9 @@ const historyView = (ctx, s, today) => {
    items(rows, { key: e => e.k ?? e[5] + ":" + e[2] }, e => e.day ? Box(tap.padding({ top: 6 }), { contentAlignment: Alignment.BottomStart }, say(sayDay(e.day, ctx.locale, { weekday: "short", day: "numeric", month: "short" }), 13, SEMI, K.soft))
     : e.k ? Column(tap.padding({ bottom: 6 }), { horizontalAlignment: Alignment.End }, Box(M.size(96, 1).background(K.line)), say("Total: " + dur(e.sum), 13, SEMI, K.ink, M.padding({ top: 4 }))) : row(e)))), false);
 };
-const page = (ctx, title, extra, list, none) => { const E = edge(ctx);
+const page = (ctx, title, extra, list, none, under) => { const E = edge(ctx);
  return ground(Column(M.fillMaxSize().padding({ horizontal: E, top: E - 6, bottom: E - 8 }),
-  Row(FILL.height(32).clickable(STAY).semantics({ contentDescription: title }), MID, IconButton(M.size(32), { onClick: action("back") }, Icon("arrowLeft", M.size(20), { contentDescription: "Back" })), say(!extra ? fit(ctx.width - 2 * E - 40, 13, title, title.split(" ")[0]) : ctx.width < 170 ? "" : title, 13, SEMI, K.ink, M.weight(1).padding({ start: 4 })), extra),    list ?? Box(M.weight(1).fillMaxWidth().clickable(STAY), { contentAlignment: Alignment.Center }, say(none, 13, REG, K.soft, M, { maxLines: 2, textAlign: TextAlign.Center }))), false); };
+  Row(FILL.height(32).clickable(STAY).semantics({ contentDescription: title }), MID, IconButton(M.size(32), { onClick: action("back") }, Icon("arrowLeft", M.size(20), { contentDescription: "Back" })), say(!extra ? fit(ctx.width - 2 * E - 40, 13, title, title.split(" ")[0]) : ctx.width < 170 ? "" : title, 13, SEMI, K.ink, M.weight(1).padding({ start: 4 })), extra), under, list ?? Box(M.weight(1).fillMaxWidth().clickable(STAY), { contentAlignment: Alignment.Center }, say(none, 13, REG, K.soft, M, { maxLines: 2, textAlign: TextAlign.Center }))), false); };
 const mins = n => soft(n + " min", M, { fontFeatureSettings: "tnum" }), line = (act, ...kids) => Row(FILL.heightIn({ min: 36 }).clickable(act).padding({ vertical: 4 }), MID, kids);
 const recentView = (ctx, s) => { const narrow = ctx.width < 240, memo = s.memo ?? [], name = (m, at) => say(m[0], narrow ? 13 : 15, REG, K.ink, at, WHOLE);
  const row = (i, m) => { const x = IconButton(M.size(32), { onClick: action("forget", { i }) }, Icon("x", M.size(16), { contentDescription: "Forget, " + m[0] })), act = action("pick", { i });
@@ -173,7 +173,10 @@ const queueView = (ctx, s) => { const narrow = ctx.width < 240, q = s.queue ?? [
  const row = (i, t) => { const n = (i + 1) + ". " + t[1], x = key("xCircle", "drop", "Remove, " + n, t[0], true), moves = [key("arrowUp", "move", "Move up, " + n, t[0], i > 0, -1), key("arrowDown", "move", "Move down, " + n, t[0], i < q.length - 1, 1)];
   const name = m => say(t[1], narrow ? 13 : 15, REG, K.ink, m, WHOLE), act = action("next", { id: t[0] });
   return narrow ? Column(FILL.clickable(act).semantics({ contentDescription: n }).padding({ top: 6 }), name(FILL), Row(FILL, x, Spacer(M.weight(1)), moves)) : line(act, x, name(M.weight(1).semantics({ contentDescription: n }).padding({ horizontal: 4 })), moves); };
- return page(ctx, narrow || !q.length ? "Queue" : "Queue: " + q.length + (q.length > 1 ? " tasks" : " task"), ghost(full ? "Full" : narrow ? "Add" : "Add task", "add", M, !full, { q: 1 }), q.length ? LazyColumn(M.weight(1).fillMaxWidth(), itemsIndexed(q, { key: (i, t) => t[0] }, row)) : null, "Queue is empty"); };
+ // q: 1 adds at the end, 2 at the top. In a narrow cell the 2 keys have a row of their own.
+ const w = ctx.width - 2 * edge(ctx), put = (q, m, texts, side) => ghost(fit(narrow ? w / 2 - 11 : w < 262 ? 40 : 99, 13, ...texts), "add", m, !full, { q }, 32, side), next = ["Add next", "Next"], last = [full ? "Full" : "Add task", "Add"], has = "Queue: " + q.length;
+ return page(ctx, narrow || !q.length ? "Queue" : fit(w - (w < 262 ? 162 : 212), 13, has + (q.length > 1 ? " tasks" : " task"), has, "Queue"), narrow ? null : [put(2, M.padding({ end: 6 }), next), put(1, M, last)], q.length ? LazyColumn(M.weight(1).fillMaxWidth(), itemsIndexed(q, { key: (i, t) => t[0] }, row)) : null, "Queue is empty",
+  narrow ? Row(FILL.padding({ top: 4, bottom: 2 }), { horizontalArrangement: Arrangement.spacedBy(6) }, put(2, M.weight(1), next, 4), put(1, M.weight(1), last, 4)) : null); };
 const timesView = (ctx, s) => { const narrow = ctx.width < 240, c = COMMON[(s.cat ?? 0) - 1], name = (text, m = M.weight(1).padding({ end: 8 })) => say(text, narrow ? 13 : 15, REG, K.ink, m, WHOLE);
  return page(ctx, c ? c.name : "Common tasks", null, LazyColumn(M.weight(1).fillMaxWidth(), c ? itemsIndexed(c.tasks, { key: (i, t) => t[0] }, (i, t) => line(action("take", { i }), narrow ? Column({ verticalArrangement: Arrangement.spacedBy(4) }, name(t[0], M), mins(t[1])) : [name(t[0]), mins(t[1])]))
   : itemsIndexed(COMMON, { key: (i, c) => c.name }, (i, c) => line(action("times", { c: i + 1 }), name(c.name), Icon("caretRight", M.size(20), { tint: K.soft }))))); };
@@ -190,11 +193,11 @@ widget = {
   return [...midnights(ctx.now).filter(night => marks.every(at => Math.abs(night.at - at) >= STEP)), ...marks.map(at => ({ at, state: {} }))].sort((a, b) => a.at - b.at);
  },
  actions: {
-  // The typed task. With q it joins the queue. Else it comes in to start, and nothing is sent anywhere.
+  // The typed task. With q it joins the queue: at its top with 2, else at its end. Else it comes in to start, and nothing is sent anywhere.
   add(ctx, a) {
    const s = ctx.state; Object.assign(s, settle(s, ctx.now, ctx.timeZone));
    const text = String(a?.text ?? "").trim().replace(/\s+/g, " ");
-   if (a?.q && text) { if (isFull(s)) throw new Error("The queue is full"); s.queue = [...(s.queue ?? []), [(s.qn = (s.qn ?? 0) + 1), text]]; return; }
+   if (a?.q && text) { if (isFull(s)) throw new Error("The queue is full"); const all = s.queue ?? [], one = [(s.qn = (s.qn ?? 0) + 1), text]; s.queue = a.q === 2 ? [one, ...all] : [...all, one]; return; }
    if (!text || s.phase === "run") throw new Error(text ? "A task is running" : "No task");
    begin(s, text, a?.est ?? FIRST, ctx.now); s.from = a?.id ?? 0;
   },
