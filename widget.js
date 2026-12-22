@@ -1,4 +1,4 @@
-// Grand Task Auto. Name a task or queue some, set its minutes yourself, from the list, or by a challenge from Claude, then race the clock: done in time is a win, late or not at all is a loss.
+// Grand Task Auto. Name a task, set its minutes, race the clock: in time is a win, late is a loss.
 const M = Modifier, FILL = M.fillMaxWidth(), REG = FontWeight.Normal, MED = FontWeight.Medium, SEMI = FontWeight.SemiBold, BOLD = FontWeight.Bold, ONE = M.weight(1), CEN = { contentAlignment: Alignment.Center }, STA = { contentAlignment: Alignment.CenterStart };
 const { max, min, floor } = Math;
 const tell = contentDescription => ({ contentDescription }), side = n => Spacer(M.width(n)), tapKey = (icon, says, act, args, on = true, m = M.size(32)) => IconButton(m, { onClick: action(act, args), enabled: on }, Icon(icon, M.size(20), tell(says)));
@@ -80,9 +80,9 @@ const QUOTES = ["Keep going.", "Believe in yourself.", "Take a real stab at it."
  "Love your work.", "You're doing great.", "Proud of you for starting.", "Good on you. Keep it up.", "Look at you go.", "That's the spirit.", "You're on a roll.", "I'm in your corner.", "Nice one. Keep it rolling.", "You make it look easy.",
  "A journey of a thousand miles begins with a single step.", "Well begun is half done.", "Little by little, a little becomes a lot.", "Rome wasn't built in a day.", "Slow and steady wins the race.", "Fall seven times, stand up eight.", "Where there's a will, there's a way.",
  "One thing at a time, and that done well.", "The hardest part was starting, and you've done that.", "Every minute on it makes it a minute smaller.", "It does not matter how slowly you go as long as you do not stop.", "Never put off till tomorrow what you can do today.", "You only have to do the next small bit.", "Do what you can, with what you have, where you are."];
-// The home view has room for longer lines. They come from a file of the repo, and these stand in until it is there. @ stands for the name in Profile.
-const HOME = ["Build the rough version first. It shows you what to fix.", "Ten focused minutes can beat an hour of half trying.", "Pick the one task that makes the others easier.", "Open the file. That's the whole first step.", "Talk to yourself the way you'd talk to a good friend.", "Text someone you miss. You don't need a reason."], LINES = "https://raw.githubusercontent.com/PaulBuildsMVPs/grand-task-auto/main/quotes.json";
-const CALLS = ["Hey @, what's next?", "Hey @, ready when you are.", "Good to see you @.", "Hey @, pick one small thing and start.", "What would make today a good day @?", "Hey @, what matters most today?", "You've handled hard things before @. This is one more.", "How are you feeling @? Start from there.", "Who could you check in on today @?"];
+// The home view has room for longer lines. They come from a file of the repo. These stand in until it is there.
+const HOME = ["Build the rough version first. It shows you what to fix.", "Ten focused minutes can beat an hour of half trying.", "Open the file. That's the whole first step.", "Text someone you miss. You don't need a reason."], LINES = "https://raw.githubusercontent.com/PaulBuildsMVPs/grand-task-auto/main/quotes.json";
+const PALS = ["Hey @, did you get a haircut? Love your hair!", "G'day @, great to see you again.", "Love your work @!"];   // @ is the name
 const CHEERS = ["Keep it up @.", "Hey @, you've got this.", "Stay with it @.", "Nice work @.", "You're doing great @.", "Go on @. Bit by bit.", "I'm in your corner @.", "One step at a time @."];
 const CAPPED = ["30\xA0auto-estimates/day: reached", "Limit reached"];
 const VAGUE = ["Unable to estimate duration due to limited information", "Unable to estimate: limited information", "Unable to estimate"], AWAY = ["No answer from Claude. Try again", "No answer, try again", "No answer"];
@@ -98,7 +98,8 @@ const wrap = (text, size, room) => { const words = text.split(" "), wide = words
  let low = max(...wide), high = room; const n = fill(room).length;
  for (let i = 0; i < 10; i++) { const mid = (low + high) / 2; if (fill(mid).length <= n) high = mid; else low = mid; }
  return fill(high); };
-const STEP = 300000, TURN = 144e5, shownTill = l => (l.shown ?? l.at) + 18e5;   // a new line each 5 minutes in a task, each 4 hours at home. A result shows for half an hour
+const STEP = 300000, shownTill = l => (l.shown ?? l.at) + 18e5;   // a new line each 5 minutes. A result shows for half an hour
+const mixed = n => Math.imul(n ^ (n >>> 9), 0x9E3779B1) >>> 7;
 const keep = (map, day) => Object.fromEntries(Object.entries(map ?? {}).filter(([d]) => d > day - 120));
 const bump = (log, day, i, by = 1) => { const row = [...(log?.[day] ?? [0, 0])]; row[i] = max(0, row[i] + by); return keep({ ...log, [day]: row }, day); };
 const oldest = (s, today) => min(today, ...Object.keys({ ...s.log, ...s.spent }).map(Number));
@@ -197,19 +198,20 @@ const timesView = (ctx, s) => { const narrow = ctx.width < 240, c = COMMON[(s.ca
   : itemsIndexed(COMMON, { key: (i, c) => c.name }, (i, c) => line(action("times", { c: i + 1 }), name(c.name), Icon("caretRight", M.size(20), { tint: K.soft }))))); };
 
 widget = {
- // phase: idle, ready, run. log, spent: by day. tasks: the last 20. memo: recent tasks. asked: the times of the last 30 estimates. ai: the last one, [task, minutes].
- initialState: { phase: "idle", task: "", est: 0, by: "you", start: 0, end: 0, last: null, log: {}, help: null, hold: 0, late: false, spent: {}, tasks: [], view: "main", span: 7, page: 0, face: 0, skip: 0, wiped: null, seed: 0, memo: [], wall: 13, asked: null, miss: 0, queue: [], qn: 0, from: 0, sure: false, ai: null, cat: 0, roll: 0, who: "", lines: null },
- refreshMinutes: 720, leftOut: { small: ["less", "more", "pause", "zero", "history", "back", "span", "older", "later", "face", "cheer", "recent", "pick", "forget", "clearRecent", "wall", "stay", "queue", "next", "drop", "move", "erase", "times", "take", "roll", "challenge", "menu", "profile", "nameless", "shuffle", "resume", "walls"], wide: ["roll"], tall: ["roll"], large: ["roll"] },
- // Loads the home lines, twice a day. It asks for 1 public file and sends nothing with it.
+ // phase: idle, ready, run. log, spent: by day. tasks: the last 20. asked: when the last 30 estimates were. ai: the last one. lines, pals: from quotes.json, got: when.
+ initialState: { phase: "idle", task: "", est: 0, by: "you", start: 0, end: 0, last: null, log: {}, help: null, hold: 0, late: false, spent: {}, tasks: [], view: "main", span: 7, page: 0, face: 0, skip: 0, wiped: null, seed: 0, memo: [], wall: 13, asked: null, miss: 0, queue: [], qn: 0, from: 0, sure: false, ai: null, cat: 0, roll: 0, who: "", lines: null, pals: null, got: 0 },
+ refreshMinutes: 60, leftOut: { small: ["less", "more", "pause", "zero", "history", "back", "span", "older", "later", "face", "cheer", "recent", "pick", "forget", "clearRecent", "wall", "stay", "queue", "next", "drop", "move", "erase", "times", "take", "roll", "challenge", "menu", "profile", "nameless", "shuffle", "resume", "walls"], wide: ["roll"], tall: ["roll"], large: ["roll"] },
+ // Loads the home lines, about twice a day. It asks for 1 public file and sends nothing with it.
  async load(ctx) {
   const s = sync(ctx);
-  try { const r = await fetch(LINES), all = r.ok ? (await r.json()).home : null, good = Array.isArray(all) ? all.filter(t => typeof t === "string" && t.length > 9 && t.length < 99).slice(0, 200) : []; if (good.length) s.lines = good.join("|"); } catch (e) {}
+  if (s.pals && ctx.now - s.got < 4e7) return;
+  try { const r = await fetch(LINES), all = r.ok ? await r.json() : {}, good = t => (Array.isArray(t) ? t : []).filter(t => typeof t === "string" && t.length > 9 && t.length < 99).slice(0, 200).join("|"); s.lines = good(all.home) || s.lines; s.pals = good(all.friends) || s.pals; s.got = ctx.now; } catch (e) {}
  },
  timeline(ctx) {
   const s = settle(ctx.state, ctx.now, ctx.timeZone), marks = [];
   if (s.phase === "run" && !s.hold) { for (let i = floor((ctx.now - s.end) / STEP) + 1; marks.length < 10; i++) marks.push(s.end + i * STEP); }
   else if (s.phase === "ready" && s.by === "cap") { if (backAt(s) > ctx.now) marks.push(backAt(s)); }
-  else if (s.phase === "idle") { const l = s.last; if (l) marks.push(...[l.fixed ? 0 : l.end, l.seen ? 0 : shownTill(l)].filter(at => at > ctx.now)); for (let i = 1; i < 4; i++) marks.push((floor(ctx.now / TURN) + i) * TURN); }
+  else if (s.phase === "idle") { const l = s.last; if (l) marks.push(...[l.fixed ? 0 : l.end, l.seen ? 0 : shownTill(l)].filter(at => at > ctx.now)); if (s.view === "main") for (let i = 1; i < 15; i++) { const at = (floor(ctx.now / STEP) + (i < 13 ? i : 6 * i - 60)) * STEP; if (!l || l.seen || at > shownTill(l)) marks.push(at); } }
   return [...midnights(ctx.now).filter(night => marks.every(at => Math.abs(night.at - at) >= STEP)), ...marks.map(at => ({ at, state: {} }))].sort((a, b) => a.at - b.at);
  },
  actions: {
@@ -342,13 +344,14 @@ widget = {
    const forms = [[per(wins, losses), per(losses, wins)], [per(wins, losses), losses], [wins, losses]], sizes = size > 13 ? [size, 13] : [size]; let n = 13, form = forms[2];
    search: for (const each of forms) for (const z of sizes) if ((widthOf("W:L:", z) + widthOf(each[0] + "" + each[1], z)) * 1.08 + 20 <= room) { n = z; form = each; break search; }
    return Row(MID, cell("W:", form[0], GREEN, n), side(12), cell("L:", form[1], RED, n)); };
-  // What the picture says: a notice after a challenge that gave no minutes, the result for half an hour after a task, else a line of the list that fits. 1 in 3 calls the person by name.
-  const turn = run ? max(0, floor(((s.hold || ctx.now) - s.end) / STEP) + 24) : live ? 0 : floor(ctx.now / TURN) % 1000, nth = (s.seed ?? 0) + turn + (s.skip ?? 0), face = (s.face ?? 0) % FACES, over = last && !last.seen && ctx.now < shownTill(last) ? last : null;
+  // What the picture says: a notice after a challenge that gave no minutes, the result for half an hour after a task, else a line of the list that fits. At home 3 in 10 are a friend's.
+  const turn = run ? max(0, floor(((s.hold || ctx.now) - s.end) / STEP) + 24) : 0, nth = (s.seed ?? 0) + turn + (s.skip ?? 0), face = (s.face ?? 0) % FACES, over = last && !last.seen && ctx.now < shownTill(last) ? last : null;
   const used = over && (over.used ?? Math.round((over.at - over.start) / 1000)), cry = over && (over.won ? "Made it" : "Too slow") + (s.who && nth % 2 ? " " + s.who : "") + "! ", took = over && (used < 0 ? "not finished in " : clock(used * 1000) + " of ") + over.est + " min";
   const told = (room, high, most) => { const held = texts => { const out = []; for (const text of texts) for (const size of live ? [15, 13] : [15, 13, 12]) { const lines = wrap(text, size, room * (hot ? 0.95 : 0.92)); if (lines && lines.length <= most && lines.length * size * 1.3 * f <= high) { out.push({ lines, size }); break; } } return out; };
    if (hot || over) return held(hot ? capped : [cry + over.task + ": " + took + ".", cry + took[0].toUpperCase() + took.slice(1) + ".", cry.trim(), over.won ? "Won!" : "Slow!"])[0];
-   const called = s.who && nth % 3 === 1 ? held((live ? CHEERS : CALLS).map(t => t.replace("@", s.who))) : [], own = called.length || live ? [] : held(s.lines?.split("|") ?? HOME), list = called.length ? called : own.length ? own : held(QUOTES);
-   return list[(called.length ? floor(nth / 3) : s.who ? nth - floor((nth + 1) / 3) : nth) % list.length]; };
+   const named = t => (s.who ? t.replace("@", () => s.who) : t.replace(" @", "")), n = mixed(floor(ctx.now / STEP) + nth * 7919), split = (t, own) => t?.split("|") ?? own;
+   const kind = live ? s.who && nth % 3 === 1 && CHEERS : n % 10 < 3 && split(s.pals, PALS), called = kind ? held(kind.map(named)) : [], own = called.length || live ? [] : held(split(s.lines, HOME)), list = called.length ? called : own.length ? own : held(QUOTES);
+   return list[(live ? (called.length ? floor(nth / 3) : s.who ? nth - floor((nth + 1) / 3) : nth) : floor(n / 10)) % list.length]; };
   const bubble = (q, fill, ink, tail = true) => Box(tail ? Canvas(M.size(13, 14), { viewport: [13, 14] }, d => d.drawPath({ path: Path("M1.6 0 L13 0 L13 14 Q9 11 0.6 2.4 Q-0.6 0.6 1.6 0 Z"), color: fill })) : null,
    Box(M.padding({ start: tail ? 8 : 0 }).background(fill, RoundedCornerShape({ topStart: tail ? 0 : 12, topEnd: 12, bottomEnd: 12, bottomStart: 12 })).padding({ horizontal: 10, vertical: 6 }), Text(q.lines.join("\n"), { fontSize: q.size, lineHeight: q.size * 1.3, fontWeight: MED, color: ink, letterSpacing: 0, maxLines: q.lines.length })));
   const cheer = (room, high, m, most = 4) => { const under = !live && room < 180 && high > 74, stack = !live && !under && high > 77, q = told(room - (hot ? 22 : under ? 20 : live || stack ? 72 : 104), high - 12 - (under ? 46 : 0), most);

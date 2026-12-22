@@ -15,7 +15,7 @@ A Home screen widget for the Claude app on Android. Type a task, set the minutes
 
 - Today's wins and losses sit at the top, each with its percentage, and start again at midnight. Under them is the next task in the queue.
 - The menu key at the top right holds Recent tasks, Historical data, Reset count, Change background, Profile and Common tasks. Common tasks loads an everyday task with its usual time, with no typing.
-- An avatar keeps you company in a chat bubble, white by day and grey in dark mode. On the home view it shares longer lines: perspective, a push to start, tips for founders, students and busy people, and thoughts on looking after the people you love. The crossed arrows under the avatar change both the avatar and its line. During a task the lines are short.
+- An avatar keeps you company in a chat bubble, white by day and grey in dark mode. On the home view it shares longer lines: perspective, a push to start, tips for founders, students and busy people, thoughts on looking after the people you love, and every so often a compliment a friend might give you, with your name if you set one in Profile. The line changes by itself about every 5 minutes, or at a tap. The avatar changes only at a tap. The crossed arrows under the avatar change both the avatar and its line. During a task the lines are short.
 - **Profile** takes the name you'd like to be called, and the avatar uses it in about a third of its lines. The name is not sent to Claude.
 - **Historical data** shows 7 or 30 days of tasks, the share finished in time, hours per day and your last 20 completed tasks under their dates, each day with its total time. **Delete all data** there clears every day's counts, times and tasks, after asking once. Recent tasks and the queue stay.
 - The stopwatch opens a built-in list of 136 common tasks in 10 groups, from self-care and chores to admin, study and hobbies, each with a typical time. It needs no estimate from Claude.
@@ -58,7 +58,7 @@ If Claude can't open the link, download [widget.js](widget.js) and [widget.json]
 
 - `widget.js`: the widget's code
 - `widget.json`: its name, look and settings
-- `quotes.json`: the lines for the home view. Add, change or remove lines here (10 to 98 characters each, up to 200 lines), and every copy of the Android widget picks them up
+- `quotes.json`: the lines for the home view: `home`, and `friends` for the compliments, where ` @` stands for the name (with no name set it is left out). Add, change or remove lines here (10 to 98 characters each, up to 200 in each list), and copies of the Android widget pick them up within about half a day
 - `ios/`: the iPhone version, `widget.js` and `widget.json`. iPhone widgets can't take typed text, so you pick the minutes with less and more or tap Choose task for the same list of common tasks. It has no Recent tasks, no queue and no estimates from Claude. Its history lists completed tasks under their dates with a total per day, and Delete all data is the pink bin beside that list (in the medium size, at the top of the history). It also has Lock Screen sizes.
 - `avatars/`: the 17 round pictures, and `sheet17.jpg`, which holds all of them for the widget (`sheet.jpg` is for copies made before the last 2 were added)
 - `walls/tiles.png`: the tile texture behind the tile backgrounds
