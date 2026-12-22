@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grand Task Auto: race the clock on your to-dos</title>
-<meta name="description" content="A Home screen widget for the Claude app. Type a task, Claude guesses how long it takes, and you try to finish before the clock does.">
+<meta name="description" content="A Home screen widget for the Claude app. Type a task, set the minutes or let Claude challenge you, and try to finish before the clock does.">
 <meta property="og:title" content="Grand Task Auto">
 <meta property="og:description" content="A Home screen widget that turns a to-do into a race against the clock. Get your own copy from Claude.">
 <meta name="theme-color" content="#F6DA6F" media="(prefers-color-scheme: light)">
@@ -91,7 +91,7 @@
 <div class="page">
   <header>
     <h1>Grand<br>Task Auto</h1>
-    <p class="lead">A Home screen widget that turns a to-do into a race. Type a task, Claude guesses how long it takes, and you try to finish before the clock does.</p>
+    <p class="lead">A Home screen widget that turns a to-do into a race. Type a task, set the minutes or let Claude challenge you, and try to finish before the clock does.</p>
   </header>
 
   <main>
@@ -113,17 +113,18 @@
       </button>
       <p class="sr" role="status" data-status></p>
     </section>
-    <p class="note">A 10-second round to try here. On your phone, Claude sets the time in minutes. Tap the picture for another one.</p>
+    <p class="note">A 10-second round to try here. On your phone, rounds run in minutes. Tap the picture for another one.</p>
 
     <section>
       <h2>What it does</h2>
       <ul>
-        <li>Claude estimates the minutes for a task you type. Nudge them with less and more before you start.</li>
+        <li>Every task starts at 6 minutes. Change that with less and more, or tap Challenge me for an estimate from Claude.</li>
+        <li>A stopwatch key opens a built-in list of 136 common tasks, from chores to admin and hobbies, each with a typical time.</li>
         <li>Tap I'm finished in time and it's a win. If the clock runs out it's a loss, and the clock keeps counting so a late finish still records your real time.</li>
         <li>Today's wins and losses sit at the top with their percentages.</li>
         <li>Historical data shows 7 or 30 days of tasks, the share you finished in time, hours per day and your last 20 completed tasks under their dates, each day with its total time. Delete all data there clears every day, after asking once.</li>
         <li>Recent tasks brings back a task with the time it had, in one tap.</li>
-        <li>Add task saves tasks in a queue for later. Next task then loads the first one, or open the queue and tap any task to load it.</li>
+        <li>Add task saves tasks in a queue for later. Next task then loads the first one, or open the queue, where names show in full, and tap any task to load it.</li>
         <li>A picture and a quote keep you company. Tap the picture to change it, and the quote for another.</li>
         <li>A key at the top right changes the background: blue, shaded ones, pitch black, dark grey, tiles in five colours, or two palm street pictures.</li>
       </ul>
@@ -135,7 +136,7 @@
       <p>You need:</p>
       <ul>
         <li>An Android phone on Android 12 or later, with the latest Claude app and a Claude Pro, Max or Ultra plan. Widgets are in beta on these.</li>
-        <li>Alternatively an iPhone with iOS 26.4 or later, with the latest Claude app and a Claude Pro, Max or Ultra plan (I have not tested this widget on iPhone yet – text entry is not possible on iPhone widgets so only the duration selector is available)</li>
+        <li>Alternatively an iPhone with iOS 26.4 or later, with the latest Claude app and a Claude Pro, Max or Ultra plan (I have not tested this widget on iPhone yet – text entry is not possible on iPhone widgets, so you set the minutes or choose from a list of common tasks)</li>
       </ul>
       <ol class="steps">
         <li>
@@ -162,7 +163,7 @@
       <h2>Good to know</h2>
       <ul>
         <li>Your copy can differ a little from this one, because Claude checks the code and may adjust it.</li>
-        <li>On Android, each new task's estimate is an answer from Claude: up to 30 a day on a phone, counted toward your plan. Tasks you've timed before reuse their time, and past the limit you set the minutes yourself. A queued task only asks for its estimate when you load it.</li>
+        <li>Your tasks stay in the widget on your phone unless you tap Challenge me, which sends that one task's name to Claude. On Android you get up to 30 estimates a day, counted toward your plan. Past that limit, or if the name says too little to go on, the widget tells you and you set the minutes yourself.</li>
         <li>The countdown ticks every second. The bar of blocks moves only when the phone redraws the widget, which Android can hold back, so it can stall and then catch up, most of all with Battery Saver on. A tap on the widget, away from its buttons, brings it up to date.</li>
         <li>The widget can't ring or vibrate when time is up.</li>
         <li>Your counts and history are saved on your phone only. They don't sync, and signing out or deleting the widget clears them.</li>
@@ -200,7 +201,7 @@
   }));
 
   // The round to try: 10 seconds, the same states as the widget.
-  const TASKS = ["Find your keys", "Reply to that text", "Water the plant", "Put one mug in the sink"], LIMIT = 10000, FACES = 15;
+  const TASKS = ["Find your keys", "Reply to that text", "Water the plant", "Put one mug in the sink"], LIMIT = 10000, FACES = 17;
   const QUOTES = ["You've got this.", "Love your work.", "Give it a good crack.", "Bit by bit.", "Believe in yourself.", "Keep going."];
   const demo = document.getElementById("demo"), part = name => demo.querySelector("[data-" + name + "]"), blocks = [...part("bar").children];
   let state = "ready", began = 0, frame = 0, wins = 0, losses = 0, round = 0, face = 0;
