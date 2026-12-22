@@ -9,18 +9,21 @@ A Home screen widget for the Claude app on Android. Type a task, set the minutes
 1. Tap **Next task** and type what you're about to do. If tasks are waiting in the queue, it loads the first of them instead.
 2. Every task starts at 6 minutes. Change that with **less** and **more**, tap **Challenge me** for an estimate from Claude (1 to 180 minutes), or tap the stopwatch beside it to take the usual time from a list of common tasks.
 3. Tap **Start**. The countdown ticks on your Home screen and a bar of blocks fills up as the time goes.
-4. Tap **I'm finished** before zero and it says **Made it!** If the clock runs out it's a loss, and the clock keeps counting so a late finish still records your real time.
+4. Tap **I'm finished** before zero and your avatar says **Made it!** If the clock runs out it's a loss, and the clock keeps counting so a late finish still records your real time.
 
 ## What else it does
 
-- Today's wins and losses sit at the top, each with its percentage, and start again at midnight.
+- Today's wins and losses sit at the top, each with its percentage, and start again at midnight. Under them is the next task in the queue.
+- The menu key at the top right holds Recent tasks, Historical data, Reset count, Change background and Profile.
+- An avatar keeps you company. On the home view it shares longer lines: motivation, insights and tips for building things, doing hard things, learning and noticing how you feel. The crossed arrows change both the avatar and its line. During a task the lines are short.
+- **Profile** takes the name you'd like to be called, and the avatar uses it in about a third of its lines. The name is not sent to Claude.
 - **Historical data** shows 7 or 30 days of tasks, the share finished in time, hours per day and your last 20 completed tasks under their dates, each day with its total time. **Delete all data** there clears every day's counts, times and tasks, after asking once. Recent tasks and the queue stay.
 - The stopwatch opens a built-in list of 136 common tasks in 10 groups, from self-care and chores to admin, study and hobbies, each with a typical time. It needs no estimate from Claude.
 - **Recent tasks** brings back a task with the time it had, in one tap. An x forgets one, and Clear all forgets them all.
 - **Add task** saves tasks in a queue for later, and the key beside it opens the queue. **Add next** there puts a task at the top, so it is first up. Tap a task to load it, the x to remove it, or the arrows to move it up or down. Long names show in full there. A task you back out of returns to the queue.
-- A round picture and a quote keep you company during a task. Tap the picture to change it, and the quote for another. A long task name is cut to one line before and after a round: tap it to read on.
+- Tap the avatar to change only the avatar, or its line for another line. A long task name is cut to one line before a round: tap it to read on.
 - **Pause** stops the clock, and an undo arrow takes back a mistaken tap.
-- The picture key at the top right changes the background: blue, shaded ones, pitch black, dark grey, tiles in five colours, or two palm street pictures.
+- **Change background** steps through the backgrounds: blue, shaded ones, pitch black, dark grey, tiles in five colours, or two palm street pictures.
 
 ## Get it on your phone
 
