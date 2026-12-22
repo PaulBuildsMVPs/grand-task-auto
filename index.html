@@ -7,8 +7,10 @@
 <meta name="description" content="A Home screen widget for the Claude app. Type a task, set the minutes or let Claude challenge you, and try to finish before the clock does.">
 <meta property="og:title" content="Grand Task Auto">
 <meta property="og:description" content="A Home screen widget that turns a to-do into a race against the clock. Get your own copy from Claude.">
-<meta name="theme-color" content="#F6DA6F" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0E1D4F" media="(prefers-color-scheme: dark)">
+<meta property="og:image" content="https://paulbuildsmvps.github.io/grand-task-auto/img/share.jpg">
+<meta property="og:image:alt" content="A pink and aqua neon sign that reads Grand Task Auto, on a tiled wall at dusk">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#24123F">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%232046B4'/><rect x='4' y='9' width='24' height='14' rx='4' fill='%2305070D' stroke='%239BA1AB' stroke-width='1.5'/><rect x='7' y='12' width='4' height='8' rx='1' fill='%238FA3FF'/><rect x='12.5' y='12' width='4' height='8' rx='1' fill='%238FA3FF'/></svg>">
 <style>
   /* The widget turned inside out: its yellow is the page, its blue is every object on it. */
@@ -29,14 +31,20 @@
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
   body { margin: 0; background: var(--ground); color: var(--ink); font: 17px/1.5 var(--text); }
-  .page { max-width: 34rem; margin: 0 auto; padding: 40px 20px 64px; }
+  .page { max-width: 34rem; margin: 0 auto; padding: 28px 20px 64px; }
   p { margin: 0 0 12px; }
   a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 3px; }
   :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-  h1, h2 { font-family: var(--display); font-style: italic; font-weight: 800; color: var(--head); margin: 0; }
-  h1 { font-size: clamp(3.6rem, 20vw, 7.25rem); line-height: .84; letter-spacing: -.02em; margin-bottom: 24px; }
+  /* The title: a neon sign on a tiled wall. Its 12 blocks are the widget's bar, and count the seconds of the minute, 5 to a block. */
+  .sign { position: relative; height: max(min(69vw, 380px), 38.5vw); overflow: hidden; background: #24123F; }
+  .board { position: absolute; left: 50%; top: 50%; width: max(100vw, min(143.8vw, 792px)); aspect-ratio: 2000 / 960; transform: translate(-50%, -50%); }
+  .board img { position: absolute; display: block; }
+  .board .wall { inset: 0; width: 100%; height: 100%; }
+  .board .lit { left: 18.6%; top: 68.958%; width: 61.75%; height: 14.271%; clip-path: inset(0 calc(100% - var(--to, 100%)) 0 0); }
+
+  h2 { font-family: var(--display); font-style: italic; font-weight: 800; color: var(--head); margin: 0; }
   h2 { font-size: 2.25rem; line-height: 1; margin: 56px 0 12px; }
   h3 { font: 700 1.15rem/1.3 var(--text); margin: 0 0 6px; padding-top: 5px; }
   .lead { font-size: 1.25rem; line-height: 1.4; }
@@ -44,35 +52,43 @@
   ul { margin: 0 0 12px; padding-left: 1.2em; }
   li { margin-bottom: 6px; }
 
-  /* The widget, playable: a 10-second round. Its colors and parts are the real widget's. */
-  .widget { background: #4A3A44 url(walls/sunset.jpg) center / cover; color: #FFFFFF; border-radius: 28px; padding: 20px; margin: 28px 0 12px; }
+  /* The widget, playable: a 10-second round. Its colors, places and parts are the real widget's in the wide size. */
+  .widget { --bub: #FFFFFF; --on-bub: #111B21; background: #4A3A44 url(walls/sunset.jpg) center / cover; color: #FFFFFF; border-radius: 28px; padding: 18px 16px; margin: 28px -8px 12px; display: grid; grid-template-columns: minmax(0, 1fr) clamp(7.1rem, 36vw, 9rem); column-gap: 12px; }
+  @media (prefers-color-scheme: dark) { .widget { --bub: #26282B; --on-bub: #E9EDEF; } }
   .widget p { margin: 0; }
-  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-  .task, .meta { color: #CED6EF; font-size: 15px; }
-  .count { font-size: 15px; color: #CED6EF; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .left, .right { display: flex; flex-direction: column; min-width: 0; }
+  .talk { display: flex; align-items: flex-start; gap: 11px; min-height: 76px; margin-bottom: auto; }
+  .face { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: #6B584B; cursor: pointer; }
+  .face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .say { position: relative; min-width: 0; padding: 7px 10px; border-radius: 0 13px 13px 13px; background: var(--bub); color: var(--on-bub); font-weight: 500; font-size: 14.5px; line-height: 1.3; }
+  .say::before { content: ""; position: absolute; right: calc(100% - 1px); top: 0; width: 9px; height: 10px; background: inherit; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+  [data-state="won"] { --bub: #99EBAA; --on-bub: #111E3B; }
+  [data-state="lost"] { --bub: #FFB3B3; --on-bub: #111E3B; }
+  .count { display: flex; flex-wrap: wrap; column-gap: 9px; min-height: 1.5em; font-size: 14.5px; color: #E4E7F0; white-space: nowrap; font-variant-numeric: tabular-nums; margin: 12px 0 8px !important; }
   .count b { font-weight: 600; }
-  .count .w { color: #99EBAA; margin-right: 10px; }
+  .count .w { color: #99EBAA; }
   .count .l { color: #FFB3B3; }
-  .hero { font: 800 3.5rem/1.05 var(--display); font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .task { font-weight: 600; font-size: 15px; line-height: 1.3; min-height: 2.6em; }
+  .hero { font: 700 1.9rem/1.1 var(--text); font-variant-numeric: tabular-nums; margin-top: 4px !important; white-space: nowrap; }
   [data-state="won"] .hero { color: #99EBAA; }
   [data-state="lost"] .hero { color: #FFB3B3; }
-  .unit { font: 400 15px/1 var(--text); color: #CED6EF; margin-left: 8px; }
-  .meta { min-height: 1.5em; margin-bottom: 14px; }
-  /* The picture and what it says. */
-  .talk { display: flex; align-items: center; gap: 2px; min-height: 56px; margin-bottom: 14px; }
-  .face { flex: none; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: #173796; cursor: pointer; }
-  .face img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .say { position: relative; margin-left: 8px !important; padding: 8px 12px; border-radius: 14px; background: #C0D4FE; color: #111E3B; font-weight: 500; font-size: 16px; line-height: 1.3; text-wrap: balance; }
-  .say::before { content: ""; position: absolute; left: -5px; top: 50%; width: 11px; height: 11px; background: inherit; transform: translateY(-50%) rotate(45deg); }
+  .unit { font: 400 14px/1 var(--text); color: #E4E7F0; margin-left: 6px; }
   /* The bar: blocks in a frame, one more for each part of the time. */
-  .blocks { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; height: 48px; padding: 7px 8px; margin-bottom: 12px; background: #05070D; border: 2px solid #9BA1AB; border-radius: 11px; }
+  .blocks { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; height: 40px; padding: 6px 7px; background: #05070D; border: 1.5px solid #9BA1AB; border-radius: 9px; }
   .blocks i { border-radius: 2px; background: linear-gradient(#2A44D6, #AEBCFF 42%, #8FA3FF 62%, #2F4ADB); visibility: hidden; }
   .blocks i.on { visibility: visible; }
   [data-state="lost"] .blocks i { background: linear-gradient(#D6382A, #FFC0B8 42%, #FF9A8F 62%, #DB3D2F); }
-  .main { width: 100%; height: 48px; border: 0; border-radius: 24px; background: #5A8AF0; color: #FFFFFF; font: 700 17px var(--text); display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+  .main { width: 100%; height: 44px; margin-top: auto; padding: 0 6px; border: 0; border-radius: 22px; background: #5A8AF0; color: #FFFFFF; font: 700 16px var(--text); display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; white-space: nowrap; }
   .main:active { background: #4A78DC; }
   .main svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: none; }
   [data-state="ready"] .i-play { display: block; }
+
+  /* The screenshots, side by side: a row to swipe. */
+  .shots { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: max(20px, calc(50vw - 17rem + 20px)); margin: 20px calc(50% - 50vw) 0; padding: 0 max(20px, calc(50vw - 17rem + 20px)) 14px; list-style: none; }
+  .shots li { flex: none; width: min(80vw, 22rem); margin: 0; scroll-snap-align: start; }
+  .shots img { display: block; width: 100%; height: auto; aspect-ratio: 1122 / 612; }
+  .shots b { display: block; margin-top: 10px; }
+  .shots span { display: block; font-size: 15px; line-height: 1.4; color: var(--soft); }
 
   .copy { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: var(--cta); color: var(--cta-ink); font: 600 16px var(--text); cursor: pointer; }
 
@@ -88,32 +104,51 @@
 </style>
 </head>
 <body>
+<header>
+  <h1 class="sign" style="margin: 0"><span class="board"><img class="wall" src="img/sign.webp" width="2000" height="960" alt="Grand Task Auto" fetchpriority="high"><img class="lit" src="img/sign-lit.webp" width="1235" height="137" alt="" data-lit></span></h1>
+</header>
 <div class="page">
-  <header>
-    <h1>Grand<br>Task Auto</h1>
+  <div>
     <p class="lead">A Home screen widget that turns a to-do into a race. Type a task, set the minutes or let Claude challenge you, and try to finish before the clock does.</p>
-  </header>
+  </div>
 
   <main>
     <section class="widget" id="demo" data-state="ready" aria-label="Try a round">
-      <div class="top">
+      <div class="left">
+        <div class="talk">
+          <button type="button" class="face" data-face aria-label="Show the next picture"><img src="avatars/01.jpg" alt="" width="44" height="44" data-face-img></button>
+          <p class="say" data-say>You've got this.</p>
+        </div>
+        <p class="count" aria-label="Wins and losses"><span>W: <b class="w" data-wins>0</b></span><span>L: <b class="l" data-losses>0</b></span></p>
+        <div class="blocks" data-bar role="progressbar" aria-label="Time used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="right">
         <p class="task" data-task>Find your keys</p>
-        <p class="count" aria-label="Wins and losses">W: <b class="w" data-wins>0</b>L: <b class="l" data-losses>0</b></p>
+        <p class="hero"><span data-hero>10</span><span class="unit" data-unit>sec</span></p>
+        <button type="button" class="main" data-main>
+          <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+          <span data-label>Start</span>
+        </button>
       </div>
-      <p class="hero"><span data-hero>10</span><span class="unit" data-unit>sec</span></p>
-      <p class="meta" data-meta>Tap Start, then I'm finished before it runs out.</p>
-      <div class="talk">
-        <button type="button" class="face" data-face aria-label="Show the next picture"><img src="avatars/01.jpg" alt="" width="48" height="48" data-face-img></button>
-        <p class="say" data-say>You've got this.</p>
-      </div>
-      <div class="blocks" data-bar role="progressbar" aria-label="Time used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <button type="button" class="main" data-main>
-        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
-        <span data-label>Start</span>
-      </button>
       <p class="sr" role="status" data-status></p>
     </section>
-    <p class="note">A 10-second round to try here. On your phone, rounds run in minutes. Tap the picture for another one.</p>
+    <p class="note">Try a 10-second round: tap Start, then I'm finished before it runs out. On your phone, rounds run in minutes. Tap the picture for another one.</p>
+
+    <section>
+      <h2>How it looks</h2>
+      <p>These are from the Android version, in the wide size. Swipe sideways for more.</p>
+      <ul class="shots" tabindex="0" aria-label="Screenshots">
+        <li><img src="img/shot-home.webp" width="1122" height="612" alt="Screenshot: Home" loading="lazy"><b>Home</b><span>A line from your avatar, today's score and what's next.</span></li>
+        <li><img src="img/shot-ready.webp" width="1122" height="612" alt="Screenshot: Set the time" loading="lazy"><b>Set the time</b><span>Less, more, or a challenge from Claude.</span></li>
+        <li><img src="img/shot-task.webp" width="1122" height="612" alt="Screenshot: During a task" loading="lazy"><b>During a task</b><span>The bar fills while the clock runs down.</span></li>
+        <li><img src="img/shot-made-it.webp" width="1122" height="612" alt="Screenshot: Made it!" loading="lazy"><b>Made it!</b><span>Finish in time and it's a win.</span></li>
+        <li><img src="img/shot-queue.webp" width="1122" height="612" alt="Screenshot: Queue" loading="lazy"><b>Queue</b><span>Tap a task to load it, move it or remove it.</span></li>
+        <li><img src="img/shot-history.webp" width="1122" height="612" alt="Screenshot: Historical data" loading="lazy"><b>Historical data</b><span>7 or 30 days, and your last completed tasks.</span></li>
+        <li><img src="img/shot-menu.webp" width="1122" height="612" alt="Screenshot: Menu" loading="lazy"><b>Menu</b><span>Everything else, one tap away.</span></li>
+        <li><img src="img/shot-common.webp" width="1122" height="612" alt="Screenshot: Common tasks" loading="lazy"><b>Common tasks</b><span>Everyday tasks with a typical time.</span></li>
+        <li><img src="img/shot-backgrounds.webp" width="1122" height="612" alt="Screenshot: Pick a background" loading="lazy"><b>Pick a background</b><span>14 to choose from.</span></li>
+      </ul>
+    </section>
 
     <section>
       <h2>What it does</h2>
@@ -204,22 +239,23 @@
 
   // The round to try: 10 seconds, the same states as the widget.
   const TASKS = ["Find your keys", "Reply to that text", "Water the plant", "Put one mug in the sink"], LIMIT = 10000, FACES = 17;
-  const QUOTES = ["You've got this.", "Love your work.", "Give it a good crack.", "Bit by bit.", "Believe in yourself.", "Keep going."];
+  const QUOTES = ["You've got this.", "Love your work.", "Chip away at it.", "Bit by bit.", "Back yourself.", "Keep it up."];
   const demo = document.getElementById("demo"), part = name => demo.querySelector("[data-" + name + "]"), blocks = [...part("bar").children];
   let state = "ready", began = 0, frame = 0, wins = 0, losses = 0, round = 0, face = 0;
   const share = (a, b) => a + (a + b ? " (" + Math.round(a / (a + b) * 100) + "%)" : "");
   const clock = ms => "00:" + String(Math.ceil(ms / 1000)).padStart(2, "0");
   // A block lights when its part of the time begins, so the first one is on from the start.
   const bar = (p, lit) => { blocks.forEach((block, i) => block.classList.toggle("on", i < lit)); part("bar").setAttribute("aria-valuenow", Math.round(p * 100)); };
-  const show = (now, hero, unit, meta, label) => { state = now; demo.dataset.state = now; part("hero").textContent = hero; part("unit").textContent = unit; part("meta").textContent = meta; part("label").textContent = label; };
-  const ready = () => { part("task").textContent = TASKS[round % TASKS.length]; part("say").textContent = QUOTES[round % QUOTES.length]; round++; show("ready", "10", "sec", "Tap Start, then I'm finished before it runs out.", "Start"); bar(0, 0); };
+  const show = (now, hero, unit, label) => { state = now; demo.dataset.state = now; part("hero").textContent = hero; part("unit").textContent = unit; part("label").textContent = label; };
+  const ready = () => { part("task").textContent = TASKS[round % TASKS.length]; part("say").textContent = QUOTES[round % QUOTES.length]; round++; show("ready", "10", "sec", "Start"); bar(0, 0); };
   const finish = (won, used) => {
     cancelAnimationFrame(frame);
     if (won) wins++; else losses++;
-    show(won ? "won" : "lost", won ? "Made it!" : "Too slow!", "", won ? "Done in " + (used / 1000).toFixed(1) + " of 10 sec" : "10 sec ran out", "Next task");
+    show(won ? "won" : "lost", won ? (used / 1000).toFixed(1) : "10", won ? "of 10 sec" : "sec ran out", "Next task");
+    part("say").textContent = won ? "Made it! " + ((LIMIT - used) / 1000).toFixed(1) + " sec to spare." : "Too slow! Go again?";
     bar(won ? used / LIMIT : 1, won ? Math.min(blocks.length, Math.floor(used / LIMIT * blocks.length) + 1) : blocks.length);
     part("wins").textContent = share(wins, losses); part("losses").textContent = share(losses, wins);
-    part("status").textContent = (won ? "Made it. " : "Too slow. ") + part("meta").textContent;
+    part("status").textContent = part("say").textContent;
   };
   const tick = () => {
     const used = performance.now() - began;
@@ -229,12 +265,17 @@
     frame = requestAnimationFrame(tick);
   };
   part("main").addEventListener("click", () => {
-    if (state === "ready") { began = performance.now(); show("run", clock(LIMIT), "", "left of 10 sec", "I'm finished"); tick(); }
+    if (state === "ready") { began = performance.now(); show("run", clock(LIMIT), "left", "I'm finished"); tick(); }
     else if (state === "run") finish(true, performance.now() - began);
     else ready();
   });
   part("face").addEventListener("click", () => { face = (face + 1) % FACES; part("face-img").src = "avatars/" + String(face + 1).padStart(2, "0") + ".jpg"; });
   round = 1;
+
+  // The blocks on the sign: one more lights every 5 seconds of the minute.
+  const lit = document.querySelector("[data-lit]"), ENDS = [12.14, 20.05, 27.92, 35.72, 43.47, 51.17, 58.81, 66.39, 73.92, 81.4, 88.83, 100];
+  const light = () => { const t = new Date(), n = Math.floor(t.getSeconds() / 5); lit.style.setProperty("--to", ENDS[n] + "%"); setTimeout(light, 5000 - (t.getSeconds() % 5) * 1000 - t.getMilliseconds() + 20); };
+  light();
 })();
 </script>
 </body>

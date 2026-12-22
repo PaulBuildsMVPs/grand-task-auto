@@ -62,6 +62,7 @@ If Claude can't open the link, download [widget.js](widget.js) and [widget.json]
 - `ios/`: the iPhone version, `widget.js` and `widget.json`. iPhone widgets can't take typed text, so you pick the minutes with less and more or tap Choose task for the same list of common tasks. It has no Recent tasks, no queue and no estimates from Claude. Its history lists completed tasks under their dates with a total per day, and Delete all data is the pink bin beside that list (in the medium size, at the top of the history). It also has Lock Screen sizes.
 - `avatars/`: the 17 round pictures, and `sheet17.jpg`, which holds all of them for the widget (`sheet.jpg` is for copies made before the last 2 were added)
 - `walls/tiles.png`: the tile texture behind the tile backgrounds
+- `img/`: the neon sign and the screenshots on the share page. The sign is an original 3D picture; its letters are based on [Bungee](https://github.com/djrrb/Bungee), a sign typeface under the SIL Open Font License
 - `index.html`: the page at the link above
 
 A hobby project, not connected to any game or studio.
