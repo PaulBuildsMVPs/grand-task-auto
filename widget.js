@@ -3,7 +3,7 @@ const M = Modifier, FILL = M.fillMaxWidth(), REG = FontWeight.Normal, MED = Font
 const { max, min, floor } = Math;
 const tell = contentDescription => ({ contentDescription }), side = n => Spacer(M.width(n)), tapKey = (icon, says, act, args, on = true, m = M.size(32)) => IconButton(m, { onClick: action(act, args), enabled: on }, Icon(icon, M.size(20), tell(says)));
 const across = (n, more) => ({ horizontalArrangement: Arrangement.spacedBy(n), ...more }), down = n => ({ verticalArrangement: Arrangement.spacedBy(n) });
-const BLUE = { ground: ColorProvider("#2046B4", "#132D77"), ink: Color("#FFFFFF"), soft: ColorProvider("#CED6EF", "#BDC5D9"), muted: ColorProvider("#C7D1EC", "#A5AFCB"), box: ColorProvider("#173796", "#0B1F5B"), line: ColorProvider("#758CD0", "#6D7DAB"), accent: Color("#F6DA6F"), track: ColorProvider("#4665C1", "#495D96"), band: ColorProvider("#C0D4FE", "#2046B4"), onBand: ColorProvider("#111E3B", "#FFFFFF") };
+const BLUE = { ground: ColorProvider("#2046B4", "#132D77"), ink: Color("#FFFFFF"), soft: ColorProvider("#CED6EF", "#BDC5D9"), muted: ColorProvider("#C7D1EC", "#A5AFCB"), box: ColorProvider("#173796", "#0B1F5B"), line: ColorProvider("#758CD0", "#6D7DAB"), accent: Color("#F6DA6F"), track: ColorProvider("#4665C1", "#495D96"), band: ColorProvider("#FFFFFF", "#26282B"), onBand: ColorProvider("#111B21", "#E9EDEF") };
 let K = BLUE, WALL = null;
 const soft = (text, m = M, more) => say(text, 13, REG, K.soft, m, more), WHOLE = { maxLines: 40 };
 const edge = ctx => (ctx.width < 150 || ctx.height < 130 ? 16 : 20);
@@ -54,6 +54,7 @@ const WALLS = [{ name: "Blue", K: BLUE },
  wallOf("Black", "#000000", "#000000", null, false, "#20242D"), wallOf("Dark grey", "#2C2E33", "#222327"),
  tiled("Violet", "#5B33B0", "#44268A"), tiled("Teal", "#0A5C55", "#07443F"), tiled("Crimson", "#972240", "#701930"), tiled("Graphite", "#4E525B", "#3A3D44"),
  wallOf("Beach road", "#6C4E49", "#6C4E49", null, PICS[1]), wallOf("Sunset street", "#6B584B", "#6B584B", null, PICS[2])];
+WALLS[7].K.band = ColorProvider("#FFFFFF", "#3B3E43");
 // The ground of each view. All pictures stand in every view, 1 dp and clear where they do not show, so the phone has them early.
 const MID = { verticalAlignment: Alignment.CenterVertically };
 const STAY = action("stay"), ground = (kid, still = true) => Surface({ color: K.ground, contentColor: K.ink, onClick: still ? STAY : null }, Box(WALL.over ? M.fillMaxSize().background(WALL.over) : M.fillMaxSize(),
@@ -79,14 +80,10 @@ const QUOTES = ["Keep going.", "Believe in yourself.", "Take a real stab at it."
  "Love your work.", "You're doing great.", "Proud of you for starting.", "Good on you. Keep it up.", "Look at you go.", "That's the spirit.", "You're on a roll.", "I'm in your corner.", "Nice one. Keep it rolling.", "You make it look easy.",
  "A journey of a thousand miles begins with a single step.", "Well begun is half done.", "Little by little, a little becomes a lot.", "Rome wasn't built in a day.", "Slow and steady wins the race.", "Fall seven times, stand up eight.", "Where there's a will, there's a way.",
  "One thing at a time, and that done well.", "The hardest part was starting, and you've done that.", "Every minute on it makes it a minute smaller.", "It does not matter how slowly you go as long as you do not stop.", "Never put off till tomorrow what you can do today.", "You only have to do the next small bit.", "Do what you can, with what you have, where you are."];
-// The home view has room for longer lines. @ stands for the name in Profile.
-const HOME = ["Build the rough version first. It shows you what to fix.", "Show it to one person before you polish it.", "Stuck? Make the problem smaller until you can start.", "Ship something small today. You can improve what exists.", "Cut one feature. The rest gets better.", "Write down why you're building it. Read that on the bad days.", "Solve your own problem well. Others may have it too.",
- "Hard often means you're at the edge of what you know. Good place to be.", "Do the part you're avoiding first. The rest feels lighter.", "You may not need more time. You may need a first step.", "Ten focused minutes can beat an hour of half trying.", "Motivation often shows up after you start, not before.", "Tired and stuck look alike. Try a short walk first.", "A slow day still moves you further than a skipped one.", "Courage can be quiet. Sometimes it's just trying again.",
- "Explain it in plain words. The gaps show you what to learn next.", "Being bad at it is the first stage of being good at it.", "Test yourself before you feel ready. It helps things stick.", "Ask the simple question. Someone else may need the answer too.", "Confusion is often learning that hasn't settled yet.", "Practise the bit you keep getting wrong, slowly.", "Sleep on it. Some answers turn up in the morning.",
- "Pick the one task that makes the others easier.", "If everything is urgent, ask what will matter in a year.", "A plan is a guess. Check it against what happened.", "Guess, time it, compare. That's how estimates get better.", "What's the simplest version that would still count?", "Stopping is a skill too. Choose where today ends.", "Leave tomorrow's you a note on where to start.", "Close the extra tabs, on the screen and in your head.", "Say no to one thing today. It makes room for the right one.",
- "Name what you're feeling. That alone can make it quieter.", "Frustrated? Something here matters to you. What is it?", "Talk to yourself the way you'd talk to a good friend.", "You can be nervous and ready at the same time.", "Check in. Are you hungry, tired, or just unsure?", "Rest is part of the work, not a prize for finishing it.", "Feelings are information. You choose what to do with them.", "Notice what gave you energy today. Do more of that.", "Ask for help early. It can save you a lot of time.", "Compare yourself with last month's you, not with a stranger.", "What do you know now that you didn't last week?", "Take one slow breath. Then choose the next small thing.", "It's fine to change your mind when you learn more."];
-const CALLS = ["Hey @, what's next?", "Hey @, ready when you are.", "Good to see you, @.", "Pick one small thing and start, @.", "What would make today a good day, @?", "@, what's the one thing that matters most today?", "You've handled hard things before, @. This is one more.", "How are you feeling, @? Start from there."];
-const CHEERS = ["Keep it up, @.", "Hey @, you've got this.", "Stay with it, @.", "Nice work, @.", "@, you're doing great.", "Go on, @. Bit by bit.", "I'm in your corner, @.", "One step at a time, @."];
+// The home view has room for longer lines. They come from a file of the repo, and these stand in until it is there. @ stands for the name in Profile.
+const HOME = ["Build the rough version first. It shows you what to fix.", "Ten focused minutes can beat an hour of half trying.", "Pick the one task that makes the others easier.", "Open the file. That's the whole first step.", "Talk to yourself the way you'd talk to a good friend.", "Text someone you miss. You don't need a reason."], LINES = "https://raw.githubusercontent.com/PaulBuildsMVPs/grand-task-auto/main/quotes.json";
+const CALLS = ["Hey @, what's next?", "Hey @, ready when you are.", "Good to see you @.", "Hey @, pick one small thing and start.", "What would make today a good day @?", "Hey @, what matters most today?", "You've handled hard things before @. This is one more.", "How are you feeling @? Start from there.", "Who could you check in on today @?"];
+const CHEERS = ["Keep it up @.", "Hey @, you've got this.", "Stay with it @.", "Nice work @.", "You're doing great @.", "Go on @. Bit by bit.", "I'm in your corner @.", "One step at a time @."];
 const CAPPED = ["30\xA0auto-estimates/day: reached", "Limit reached"];
 const VAGUE = ["Unable to estimate duration due to limited information", "Unable to estimate: limited information", "Unable to estimate"], AWAY = ["No answer from Claude. Try again", "No answer, try again", "No answer"];
 const pad = n => String(n).padStart(2, "0");
@@ -181,10 +178,16 @@ const queueView = (ctx, s) => { const narrow = ctx.width < 240, q = s.queue ?? [
  const w = ctx.width - 2 * edge(ctx), put = (q, m, texts, side) => ghost(fit(narrow ? w / 2 - 11 : w < 262 ? 40 : 99, 13, ...texts), "add", m, !full, { q }, 32, side), next = ["Add next", "Next"], last = [full ? "Full" : "Add task", "Add"], has = "Queue: " + q.length;
  return page(ctx, narrow || !q.length ? "Queue" : fit(w - (w < 262 ? 162 : 212), 13, has + (q.length > 1 ? " tasks" : " task"), has, "Queue"), narrow ? null : [put(2, M.padding({ end: 6 }), next), put(1, M, last)], q.length ? LazyColumn(ONE.fillMaxWidth(), itemsIndexed(q, { key: (i, t) => t[0] }, row)) : null, "Queue is empty",
   narrow ? Row(FILL.padding({ top: 4, bottom: 2 }), across(6), put(2, ONE, next, 4), put(1, ONE, last, 4)) : null); };
-const menuView = (ctx, s) => { const E = edge(ctx), w = ctx.width - 2 * E, pair = ctx.size === "wide" ? 2 : 1, room = (w - 6 * (pair - 1)) / pair, bare = room < 120, high = max(32, min(44, floor((ctx.height - 2 * E - 20) / (pair > 1 ? 3 : 5)) - 6));
- const all = [["recent", "history", "Recent tasks", "Recent"], ["history", "chart", "Historical data", "History"], ["zero", "arrowCounterClockwise", "Reset count", "Reset"], ["wall", "image", "Change background", "Background"], ["profile", "user", "Profile"]], rows = pair > 1 ? [all.slice(0, 2), all.slice(2, 4), all.slice(4)] : all.map(o => [o]);
- const option = ([act, icon, ...texts]) => Row(ONE.height(high).clip(RoundedCornerShape(11)).background(K.box).clickable(action(act)).padding({ start: bare ? 8 : 10, end: 4 }), MID, bare ? null : [Icon(icon, M.size(20), { tint: K.ink }), side(8)], say(fit(room - (bare ? 12 : 32), 13, ...texts), 13, MED, K.ink));
+const watch = says => Canvas(says ? M.size(18).semantics(tell(says)) : M.size(18), { viewport: [18, 18] }, d => { const style = Stroke({ width: 1.7, cap: StrokeCap.Round }); d.drawCircle({ color: K.ink, radius: 6.3, center: Offset(9, 10.7), style }); d.drawPath({ path: Path("M9 10.7 L9 7.4 M7 1.2 L11 1.2 M9 1.2 L9 4 M14.2 4.4 L15.3 5.5"), color: K.ink, style }); });
+const menuView = (ctx, s) => { const E = edge(ctx), w = ctx.width - 2 * E, pair = ctx.size === "wide" ? 2 : 1, room = (w - 6 * (pair - 1)) / pair, bare = room < 120, high = max(32, min(44, floor((ctx.height - 2 * E - 20) / (pair > 1 ? 3 : 6)) - 6));
+ const all = [["recent", "history", "Recent tasks", "Recent"], ["history", "chart", "Historical data", "History"], ["zero", "arrowCounterClockwise", "Reset count", "Reset"], ["walls", "image", "Change background", "Background"], ["profile", "user", "Profile"], ["times", null, "Common tasks", "Tasks"]], rows = pair > 1 ? [all.slice(0, 2), all.slice(2, 4), all.slice(4)] : all.map(o => [o]);
+ const option = ([act, icon, ...texts]) => Row(ONE.height(high).clip(RoundedCornerShape(11)).background(K.box).clickable(action(act)).padding({ start: bare ? 8 : 10, end: 4 }), MID, bare ? null : [icon ? Icon(icon, M.size(20), { tint: K.ink }) : Box(M.size(20), CEN, watch()), side(8)], say(fit(room - (bare ? 12 : 32), 13, ...texts), 13, MED, K.ink));
  return page(ctx, APP, null, LazyColumn(ONE.fillMaxWidth(), itemsIndexed(rows, { key: i => i }, (i, row) => Row(FILL.padding({ top: 6 }), across(6), row.map(option), row.length < pair ? Spacer(ONE) : null)))); };
+// The backgrounds as small pictures of themselves. A tap takes one, and the page stays open on it.
+const wallsView = (ctx, s) => { const on = (s.wall ?? 13) % WALLS.length, high = max(32, min(60, ctx.height - 2 * edge(ctx) - 24));
+ return page(ctx, "Pick a background", null, LazyVerticalGrid(ONE.fillMaxWidth().padding({ top: 6 }), { columns: GridCells.Adaptive(ctx.width < 240 ? 44 : 72), ...across(8), ...down(8) }, itemsIndexed(WALLS, { key: (i, x) => x.name }, (i, x) =>
+  Box(FILL.height(high).clip(RoundedCornerShape(12)).background(i === on ? K.accent : Color(0x80FFFFFF)).clickable(action("wall", { i })).semantics(tell(x.name + (i === on ? ", in use" : ""))).padding(i === on ? 3 : 2),
+   Box(M.fillMaxSize().clip(RoundedCornerShape(10)).background(x.K.ground), CEN, x.tiled ? Image(x.tiled, M.fillMaxSize(), { contentScale: ContentScale.Crop }) : null, x.over ? Box(M.fillMaxSize().background(x.over)) : null, i === on ? Icon("checkCircleFilled", M.size(24), { tint: "#FFFFFF" }) : null))))); };
 const profileView = (ctx, s) => { const narrow = ctx.width < 240;
  return page(ctx, "Profile", null, LazyColumn(ONE.fillMaxWidth(),
   item({ key: 1 }, Column(FILL.clickable(STAY).padding({ top: 6 }), soft("What should I call you?", M, { maxLines: 2 }), say(s.who || "No name yet", 20, BOLD, s.who ? K.ink : K.muted, M.padding({ vertical: 4 }), { maxLines: 3 }), soft("Your avatar will use it now and then. It is not sent to Claude.", M, { maxLines: 6 }), Spacer(M.height(10)),
@@ -195,12 +198,18 @@ const timesView = (ctx, s) => { const narrow = ctx.width < 240, c = COMMON[(s.ca
 
 widget = {
  // phase: idle, ready, run. log, spent: by day. tasks: the last 20. memo: recent tasks. asked: the times of the last 30 estimates. ai: the last one, [task, minutes].
- initialState: { phase: "idle", task: "", est: 0, by: "you", start: 0, end: 0, last: null, log: {}, help: null, hold: 0, late: false, spent: {}, tasks: [], view: "main", span: 7, page: 0, face: 0, skip: 0, wiped: null, seed: 0, memo: [], wall: 13, asked: null, miss: 0, queue: [], qn: 0, from: 0, sure: false, ai: null, cat: 0, roll: 0, who: "" },
- refreshMinutes: 720, leftOut: { small: ["less", "more", "pause", "zero", "history", "back", "span", "older", "later", "face", "cheer", "recent", "pick", "forget", "clearRecent", "wall", "stay", "queue", "next", "drop", "move", "erase", "times", "take", "roll", "challenge", "menu", "profile", "nameless", "shuffle", "resume"], wide: ["roll"], tall: ["roll"], large: ["roll"] },
- load(ctx) { sync(ctx); },
+ initialState: { phase: "idle", task: "", est: 0, by: "you", start: 0, end: 0, last: null, log: {}, help: null, hold: 0, late: false, spent: {}, tasks: [], view: "main", span: 7, page: 0, face: 0, skip: 0, wiped: null, seed: 0, memo: [], wall: 13, asked: null, miss: 0, queue: [], qn: 0, from: 0, sure: false, ai: null, cat: 0, roll: 0, who: "", lines: null },
+ refreshMinutes: 720, leftOut: { small: ["less", "more", "pause", "zero", "history", "back", "span", "older", "later", "face", "cheer", "recent", "pick", "forget", "clearRecent", "wall", "stay", "queue", "next", "drop", "move", "erase", "times", "take", "roll", "challenge", "menu", "profile", "nameless", "shuffle", "resume", "walls"], wide: ["roll"], tall: ["roll"], large: ["roll"] },
+ // Loads the home lines, twice a day. It asks for 1 public file and sends nothing with it.
+ async load(ctx) {
+  const s = sync(ctx);
+  try { const r = await fetch(LINES), all = r.ok ? (await r.json()).home : null, good = Array.isArray(all) ? all.filter(t => typeof t === "string" && t.length > 9 && t.length < 99).slice(0, 200) : []; if (good.length) s.lines = good.join("|"); } catch (e) {}
+ },
  timeline(ctx) {
   const s = settle(ctx.state, ctx.now, ctx.timeZone), marks = [];
-  if (s.phase === "run" && !s.hold) { for (let i = floor((ctx.now - s.end) / STEP) + 1; marks.length < 10; i++) marks.push(s.end + i * STEP); }    else if (s.phase === "ready" && s.by === "cap") { if (backAt(s) > ctx.now) marks.push(backAt(s)); }    else if (s.phase === "idle") { const l = s.last; if (l) marks.push(...[l.fixed ? 0 : l.end, l.seen ? 0 : shownTill(l)].filter(at => at > ctx.now)); for (let i = 1; i < 4; i++) marks.push((floor(ctx.now / TURN) + i) * TURN); }
+  if (s.phase === "run" && !s.hold) { for (let i = floor((ctx.now - s.end) / STEP) + 1; marks.length < 10; i++) marks.push(s.end + i * STEP); }
+  else if (s.phase === "ready" && s.by === "cap") { if (backAt(s) > ctx.now) marks.push(backAt(s)); }
+  else if (s.phase === "idle") { const l = s.last; if (l) marks.push(...[l.fixed ? 0 : l.end, l.seen ? 0 : shownTill(l)].filter(at => at > ctx.now)); for (let i = 1; i < 4; i++) marks.push((floor(ctx.now / TURN) + i) * TURN); }
   return [...midnights(ctx.now).filter(night => marks.every(at => Math.abs(night.at - at) >= STEP)), ...marks.map(at => ({ at, state: {} }))].sort((a, b) => a.at - b.at);
  },
  actions: {
@@ -235,7 +244,7 @@ widget = {
    Object.assign(s, { asked: log, est, by });
   },
   times(ctx, a) { Object.assign(ctx.state, { view: "times", cat: a?.c ?? 0 }); },
-  take(ctx, a) { const s = ctx.state, t = COMMON[(s.cat ?? 0) - 1]?.tasks[a?.i]; if (t && s.phase === "ready") Object.assign(s, { est: t[1], by: "you", view: "main", cat: 0 }); },
+  take(ctx, a) { const s = ctx.state, t = COMMON[(s.cat ?? 0) - 1]?.tasks[a?.i]; if (t && s.phase === "idle") begin(s, t[0], t[1], ctx.now); if (t && s.phase === "ready") Object.assign(s, { est: t[1], by: "you", view: "main", cat: 0 }); },
   roll(ctx) { ctx.state.roll = (ctx.state.roll ?? 0) + 1; },
   less(ctx) { const s = ctx.state; if (s.phase === "ready") Object.assign(s, { est: [...LADDER].reverse().find(n => n < s.est) ?? s.est, by: "you" }); },
   more(ctx) { const s = ctx.state; if (s.phase === "ready") Object.assign(s, { est: LADDER.find(n => n > s.est) ?? s.est, by: "you" }); },
@@ -269,7 +278,7 @@ widget = {
   },
   history(ctx) { Object.assign(ctx.state, { view: "history", page: 0, sure: false }); },
   recent(ctx) { ctx.state.view = "recent"; },
-  back(ctx) { const s = ctx.state; Object.assign(s, { view: s.view === "times" && s.cat ? "times" : ["history", "recent", "profile"].includes(s.view) ? "menu" : "main", sure: false, cat: 0 }); },
+  back(ctx) { const s = ctx.state; Object.assign(s, { view: s.view === "times" && s.cat ? "times" : s.phase === "idle" && ["history", "recent", "profile", "walls", "times"].includes(s.view) ? "menu" : "main", sure: false, cat: 0 }); },
   resume(ctx) { widget.actions.undo(ctx); },
   menu(ctx) { ctx.state.view = "menu"; },
   profile(ctx) { ctx.state.view = "profile"; },
@@ -287,8 +296,11 @@ widget = {
   move(ctx, a) { const q = [...(ctx.state.queue ?? [])], i = q.findIndex(t => t[0] === a?.id), j = i + (a?.d ?? -1); if (i >= 0 && q[j]) { [q[i], q[j]] = [q[j], q[i]]; ctx.state.queue = q; } },
   erase(ctx, a) { const s = ctx.state; if (a?.yes) Object.assign(s, { log: {}, spent: {}, tasks: [], last: null, wiped: null, page: 0 }); s.sure = a?.yes == null; },
   face(ctx) { ctx.state.face = ((ctx.state.face ?? 0) + 1) % FACES; },
-  wall(ctx) { ctx.state.wall = ((ctx.state.wall ?? 13) + 1) % WALLS.length; },    cheer(ctx) { const s = ctx.state; s.skip = ((s.skip ?? 0) + 1) % 997; if (s.phase === "idle" && s.last) s.last.seen = true; },
-  shuffle(ctx) { const s = ctx.state, any = n => 1 + floor(Math.random() * (n - 1)); s.face = ((s.face ?? 0) + any(FACES)) % FACES; s.skip = (s.skip ?? 0) + any(40); widget.actions.cheer(ctx); },    closeHelp(ctx) { ctx.state.help = null; },
+  wall(ctx, a) { if (WALLS[a?.i]) ctx.state.wall = a.i; },
+  walls(ctx) { ctx.state.view = "walls"; },
+  cheer(ctx) { const s = ctx.state; s.skip = ((s.skip ?? 0) + 1) % 997; if (s.phase === "idle" && s.last) s.last.seen = true; },
+  shuffle(ctx) { const s = ctx.state, any = n => 1 + floor(Math.random() * (n - 1)); s.face = ((s.face ?? 0) + any(FACES)) % FACES; s.skip = (s.skip ?? 0) + any(40); widget.actions.cheer(ctx); },
+  closeHelp(ctx) { ctx.state.help = null; },
   stay() {},
  },
  render(ctx) {
@@ -297,7 +309,7 @@ widget = {
   const W = ctx.width, H = ctx.height, E = edge(ctx), w = W - 2 * E, h = H - 2 * E, f = min(ctx.fontScale, 1.3), s = settle(ctx.state, ctx.now, ctx.timeZone), today = dayNow(ctx);
   const small = ctx.size === "small", wide = ctx.size === "wide", large = ctx.size === "large", tnum = { fontFeatureSettings: "tnum" };
   const run = s.phase === "run", ready = s.phase === "ready", live = run || ready, paused = run && !!s.hold, late = run && !!s.late, last = !live && s.last?.day === today ? s.last : null;
-  const sub = small || live ? null : { menu: menuView, profile: profileView, history: historyView, recent: recentView, queue: queueView }[s.view]; if (sub) return sub(ctx, s, today);
+  const sub = small || live ? null : { menu: menuView, profile: profileView, walls: wallsView, times: timesView, history: historyView, recent: recentView, queue: queueView }[s.view]; if (sub) return sub(ctx, s, today);
   if (s.view === "times" && !small && ready) return timesView(ctx, s);
   const log = s.log ?? {}, [wins, losses] = log[today] ?? [0, 0], per = (a, b) => a + (a + b ? " (" + share(a, a + b) + "%)" : ""), queue = s.queue ?? [], hot = ready && ["cap", "vague", "away"].includes(s.by);
   const until = backAt(s), part = o => formatOf(ctx.locale, { ...o, timeZone: ctx.timeZone }).format(new Date(until)), back = hot && s.by === "cap" && until > ctx.now ? part({ day: "numeric" }) + "\xA0" + part({ month: "short" }) + " " + part({ hour: "numeric", minute: "2-digit", hour12: ctx.units?.hours !== 24 }).replace(/\s/g, "").toLowerCase() : "";
@@ -310,7 +322,7 @@ widget = {
   // On 1 line a longer name is cut, and each tap on it moves on to its next part, round and round: a widget cannot scroll it by itself.
   const parts = (text, size, room) => { const all = [""]; for (const word of text.split(" ")) { const i = all.length - 1, more = all[i] ? all[i] + " " + word : word; if (all[i] && widthOf(more + "\u2026\u2026", size) * 1.05 > room) all.push(word); else all[i] = more; } return all; };
   const title = room => { if (own) return say(fit(room, 15, APP, "Task timer", "Tasks"), 15, REG, K.soft, ONE); const size = [15, 13].find(n => widthOf(name, n) * 1.05 <= room), cut = size ? [name] : parts(name, 13, room), all = cut.every(p => widthOf(p + "\u2026\u2026", 13) * 1.05 <= room) ? cut : [name], i = (s.roll ?? 0) % all.length;
-   const text = say((i ? "\u2026" : "") + all.slice(i).join(" "), size ?? 13, SEMI, K.ink); return all.length < 2 ? Box(ONE, text) : Box(ONE.height(20), STA, Box(M.requiredSize(room, 32).clickable(action("roll")).semantics(tell(name + ". A tap shows the next part")), STA, text)); };
+   let shown = (i ? "\u2026" : "") + all.slice(i).join(" "); if (!size && widthOf(shown, 13) * 1.05 > room) { while (widthOf(shown + "\u2026", 13) * 1.05 > room) shown = shown.slice(0, -1); shown = shown.trim() + "\u2026"; } const text = say(shown, size ?? 13, SEMI, K.ink); return all.length < 2 ? Box(ONE, text) : Box(ONE.height(20), STA, Box(M.requiredSize(room, 32).clickable(action("roll")).semantics(tell(name + ". A tap shows the next part")), STA, text)); };
   const top = (lines = 1, extra, room = w) => Row(FILL.heightIn({ min: 20 }), across(8), lines > 1 ? say(name, 15, SEMI, K.ink, ONE, { maxLines: lines }) : title(room - slotOf()), extra, corner);
   const toBell = s.end - (s.hold || ctx.now), word = paused ? "paused" : late ? "over" : "left";
   const heroOf = (room, most = 34, tight = false, m = M) => {
@@ -332,19 +344,19 @@ widget = {
    return Row(MID, cell("W:", form[0], GREEN, n), side(12), cell("L:", form[1], RED, n)); };
   // What the picture says: a notice after a challenge that gave no minutes, the result for half an hour after a task, else a line of the list that fits. 1 in 3 calls the person by name.
   const turn = run ? max(0, floor(((s.hold || ctx.now) - s.end) / STEP) + 24) : live ? 0 : floor(ctx.now / TURN) % 1000, nth = (s.seed ?? 0) + turn + (s.skip ?? 0), face = (s.face ?? 0) % FACES, over = last && !last.seen && ctx.now < shownTill(last) ? last : null;
-  const used = over && (over.used ?? Math.round((over.at - over.start) / 1000)), cry = over && (over.won ? "Made it" : "Too slow") + (s.who && nth % 2 ? ", " + s.who : "") + "! ", took = over && (used < 0 ? "not finished in " : clock(used * 1000) + " of ") + over.est + " min";
+  const used = over && (over.used ?? Math.round((over.at - over.start) / 1000)), cry = over && (over.won ? "Made it" : "Too slow") + (s.who && nth % 2 ? " " + s.who : "") + "! ", took = over && (used < 0 ? "not finished in " : clock(used * 1000) + " of ") + over.est + " min";
   const told = (room, high, most) => { const held = texts => { const out = []; for (const text of texts) for (const size of live ? [15, 13] : [15, 13, 12]) { const lines = wrap(text, size, room * (hot ? 0.95 : 0.92)); if (lines && lines.length <= most && lines.length * size * 1.3 * f <= high) { out.push({ lines, size }); break; } } return out; };
    if (hot || over) return held(hot ? capped : [cry + over.task + ": " + took + ".", cry + took[0].toUpperCase() + took.slice(1) + ".", cry.trim(), over.won ? "Won!" : "Slow!"])[0];
-   const called = s.who && nth % 3 === 1 ? held((live ? CHEERS : CALLS).map(t => t.replace("@", s.who))) : [], own = called.length || live ? [] : held(HOME), list = called.length ? called : own.length ? own : held(QUOTES);
+   const called = s.who && nth % 3 === 1 ? held((live ? CHEERS : CALLS).map(t => t.replace("@", s.who))) : [], own = called.length || live ? [] : held(s.lines?.split("|") ?? HOME), list = called.length ? called : own.length ? own : held(QUOTES);
    return list[(called.length ? floor(nth / 3) : s.who ? nth - floor((nth + 1) / 3) : nth) % list.length]; };
-  const bubble = (q, fill, ink, tail = true) => Box(STA, tail ? Box(M.padding({ start: 2 }).size(9).rotate(45).background(fill)) : null,
-   Box(M.padding({ start: tail ? 6 : 0 }).background(fill, RoundedCornerShape(12)).padding({ horizontal: 10, vertical: 6 }), Text(q.lines.join("\n"), { fontSize: q.size, lineHeight: q.size * 1.3, fontWeight: MED, color: ink, letterSpacing: 0, maxLines: q.lines.length })));
-  const cheer = (room, high, m, most = 4) => { const under = !live && !wide && room < 230 && high > 74, q = told(room - (hot ? 22 : under ? 20 : live ? 68 : 100), high - 12 - (under ? 46 : 0), most);
+  const bubble = (q, fill, ink, tail = true) => Box(tail ? Canvas(M.size(13, 14), { viewport: [13, 14] }, d => d.drawPath({ path: Path("M1.6 0 L13 0 L13 14 Q9 11 0.6 2.4 Q-0.6 0.6 1.6 0 Z"), color: fill })) : null,
+   Box(M.padding({ start: tail ? 8 : 0 }).background(fill, RoundedCornerShape({ topStart: tail ? 0 : 12, topEnd: 12, bottomEnd: 12, bottomStart: 12 })).padding({ horizontal: 10, vertical: 6 }), Text(q.lines.join("\n"), { fontSize: q.size, lineHeight: q.size * 1.3, fontWeight: MED, color: ink, letterSpacing: 0, maxLines: q.lines.length })));
+  const cheer = (room, high, m, most = 4) => { const under = !live && room < 180 && high > 74, stack = !live && !under && high > 77, q = told(room - (hot ? 22 : under ? 20 : live || stack ? 72 : 104), high - 12 - (under ? 46 : 0), most);
    if (hot) return Row(m, MID, q ? bubble(q, K.box, K.ink, false) : null);
-   const pic = Box(M.size(40).clip(CircleShape).clickable(action("face")), CEN, Image(SHEET, M.requiredSize(240, 120).absoluteOffset((2.5 - face % 6) * 40, (1 - floor(face / 6)) * 40), { contentScale: ContentScale.FillBounds, contentDescription: "Picture " + (face + 1) + " of " + FACES + ". A tap shows the next one" }));
-   const says = q ? Box((under ? FILL.height(high - 46) : ONE.fillMaxHeight()).clickable(action("cheer")), under ? null : STA, over ? bubble(q, over.won ? GREEN : RED, "#111E3B", !under) : bubble(q, K.band, K.onBand, !under)) : slack();
-   const mix = live ? null : tapKey("shuffle", "Another picture and another line", "shuffle");
-   return under ? Column(m, down(6), Row(FILL, MID, pic, slack(), mix), says) : Row(m, MID, pic, side(2), says, mix); };
+   const pic = Box(M.size(40).clip(CircleShape).clickable(action("face")), CEN, Image(SHEET, M.requiredSize(240, 120).absoluteOffset((2.5 - face % 6) * 40, (1 - floor(face / 6)) * 40), { contentScale: ContentScale.FillBounds, contentDescription: "Avatar " + (face + 1) + " of " + FACES + ". A tap shows the next one" }));
+   const says = q ? Box((under ? FILL.height(high - 46) : ONE.fillMaxHeight()).clickable(action("cheer")), over ? bubble(q, over.won ? GREEN : RED, "#111E3B", !under) : bubble(q, K.band, K.onBand, !under)) : slack();
+   const mix = live ? null : tapKey("shuffle", "Another avatar and another line", "shuffle");
+   return under ? Column(m, down(6), Row(FILL, MID, pic, slack(), mix), says) : Row(m, stack ? Column({ ...down(5), horizontalAlignment: Alignment.CenterHorizontally }, pic, mix) : pic, side(4), says, stack ? null : mix); };
   const bar = run ? LinearProgressIndicator(FILL.height(12).clip(CircleShape).semantics(tell("Time used")), !paused && !late ? { during: [s.start, s.end], color: K.accent, trackColor: K.track }
    : { progress: min(1, max(0, ((s.hold || ctx.now) - s.start) / (s.end - s.start))), color: late ? RED : K.accent, trackColor: K.track }) : gap(12);
   const R11 = RoundedCornerShape(11), step = (icon, text, act, on, cell) => Row(ONE.height(32).alpha(on ? 1 : 0.45).clip(R11).background(K.box).border(hot ? 2 : 1, hot ? ALERT : K.line, R11).clickable(action(act), { enabled: on }).semantics(tell(text === "less" ? "Less time" : "More time")), { ...MID, horizontalArrangement: Arrangement.Center },
@@ -353,7 +365,7 @@ widget = {
   const dare = (room, both = true) => { const off = s.by === "claude" || s.by === "vague" || !!back, free = room - (both ? 33 : 0), text = fit(free - 12, 13, ...(s.by === "claude" ? ["Challenge set", "Set"] : s.by === "vague" ? ["Can't estimate", "Unclear"] : back ? ["Limit reached", "Limit"] : ["Challenge me", "Challenge"]));
    return Row(FILL.height(32).clip(R11).background(K.box).border(1, K.line, R11), MID, Row(ONE.fillMaxHeight().clickable(action("challenge"), { enabled: !off }).alpha(off ? 0.6 : 1), { ...MID, horizontalArrangement: Arrangement.Center },
     widthOf(text, 13) * 1.04 + 17 <= free ? [Canvas(M.size(14), { viewport: [16, 16] }, d => d.drawPath({ path: Path("M6.5 2 Q7.3 8.2 13 9 Q7.3 9.8 6.5 16 Q5.7 9.8 0 9 Q5.7 8.2 6.5 2 Z M13 0 Q13.3 2.7 16 3 Q13.3 3.3 13 6 Q12.7 3.3 10 3 Q12.7 2.7 13 0 Z"), color: K.ink })), side(3)] : null, say(text, 13, MED, K.ink)),
-    both ? [Box(M.size(1, 32).background(K.line)), Box(M.size(32).clickable(action("times")), CEN, Canvas(M.size(18).semantics(tell("Common tasks and their times")), { viewport: [18, 18] }, d => { const style = Stroke({ width: 1.7, cap: StrokeCap.Round }); d.drawCircle({ color: K.ink, radius: 6.3, center: Offset(9, 10.7), style }); d.drawPath({ path: Path("M9 10.7 L9 7.4 M7 1.2 L11 1.2 M9 1.2 L9 4 M14.2 4.4 L15.3 5.5"), color: K.ink, style }); }))] : null); };
+    both ? [Box(M.size(1, 32).background(K.line)), Box(M.size(32).clickable(action("times")), CEN, watch("Common tasks and their times"))] : null); };
   const second = room => ready ? Column(FILL, down(6), steps(room), dare(room))
    : Row(FILL.height(32).clip(CircleShape).clickable(action("pause")), MID, Box(M.size(32).background(K.box, CircleShape), CEN, Icon(paused ? "playFilled" : "pauseFilled", M.size(20), { tint: K.ink })), side(8), say(paused ? "Continue" : "Pause", 13, MED, K.ink));
   const main = (m, room, high = 40, canHold = true) => { const [text, act, icon] = paused && !canHold ? [pick(room - 36, 15, "Continue", "Go on"), "pause", "playFilled"] : run ? [fit(room - 28, 15, "I\u0027m finished", "Finished", "Done"), "done"] : ready ? ["Start", "start", "playFilled"] : [fit(room - 28, 15, "Next task", "Next"), !small && queue.length ? "next" : "add"];
@@ -381,9 +393,9 @@ widget = {
   const L = max(132, Math.round(w * 0.42)), R = w - L - 12, stacked = R < 160, countHigh = Math.ceil((stacked ? 26 : 15) * 1.17 * ctx.fontScale) + (stacked ? 6 : 2), low = h < 137, mainHigh = low ? 36 : 40, barHigh = low ? 28 : mainHigh;
   if (wide && w >= 272 && h >= 127 && h >= countHigh + 16 + max(barHigh + 40, 2 * mainHigh)) {
    const near = low ? 2 : 4, base = near * 3 + 65 + mainHigh + (low ? 0 : 8), lines = twoLines(L) && 39 + base <= h ? 2 : 1, tight = (lines > 1 ? 39 : 20) + base + 16 > h, spare = h - 20 * ctx.fontScale - 73 - mainHigh;
-   const tipHigh = Math.ceil(11 * 1.17 * ctx.fontScale) + 1, tip = E - tipHigh >= 4, foot = tip ? gap(tipHigh) : null;
+   const tipHigh = Math.ceil(11 * 1.17 * ctx.fontScale) + 1, tip = E - tipHigh >= 4, foot = tip ? gap(tipHigh) : null, count = tally(R >= 172 ? 15 : 13, R, stacked ? "stack" : "");
    return root(Row(M.fillMaxSize().padding({ horizontal: E, top: E, bottom: tip ? E - tipHigh : E }), across(12),
-    Column(ONE.fillMaxHeight(), Row(FILL.heightIn({ min: countHigh }), tally(R >= 172 ? 15 : 13, R, stacked ? "stack" : "")), gap(8), cheer(R, h - countHigh - 16 - barHigh, ONE.fillMaxWidth(), lines > 1 ? 3 : 4), gap(8), run ? blockBar(R, barHigh, s, ctx.now) : gap(barHigh),
+    Column(ONE.fillMaxHeight(), cheer(R, h - countHigh - 16 - barHigh, ONE.fillMaxWidth()), gap(8), Box(FILL.heightIn({ min: countHigh }), run ? count : null), gap(8), run ? blockBar(R, barHigh, s, ctx.now) : Box(FILL.height(barHigh), STA, count),
      tip ? Box(FILL.height(tipHigh).padding({ top: 1 }), { contentAlignment: Alignment.TopCenter }, say(fit(R, 11, "tap for manual refresh", "tap to refresh"), 11, REG, K.soft, run && !paused && !late ? M : M.alpha(0))) : null),
     ready ? Column(M.width(L).fillMaxHeight(), top(1, null, L), spare >= 28 ? [gap(1), heroSlot(L, spare >= 35 ? 28 : 24), slack(), steps(L), gap(4)] : [slack(), steps(L, heroOf(L - 76, 20)), gap(3)], dare(L), gap(4), main(FILL, L, mainHigh), foot)
      : Column(M.width(L).fillMaxHeight(), top(lines, null, L), gap(near), heroSlot(L, 28, tight), tight ? null : metaLine(L), slack(), second(L), gap(near * 2), main(FILL, L, mainHigh), foot)));

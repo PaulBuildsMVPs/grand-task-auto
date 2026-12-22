@@ -14,8 +14,8 @@ A Home screen widget for the Claude app on Android. Type a task, set the minutes
 ## What else it does
 
 - Today's wins and losses sit at the top, each with its percentage, and start again at midnight. Under them is the next task in the queue.
-- The menu key at the top right holds Recent tasks, Historical data, Reset count, Change background and Profile.
-- An avatar keeps you company. On the home view it shares longer lines: motivation, insights and tips for building things, doing hard things, learning and noticing how you feel. The crossed arrows change both the avatar and its line. During a task the lines are short.
+- The menu key at the top right holds Recent tasks, Historical data, Reset count, Change background, Profile and Common tasks. Common tasks loads an everyday task with its usual time, with no typing.
+- An avatar keeps you company in a chat bubble, white by day and grey in dark mode. On the home view it shares longer lines: perspective, a push to start, tips for founders, students and busy people, and thoughts on looking after the people you love. The crossed arrows under the avatar change both the avatar and its line. During a task the lines are short.
 - **Profile** takes the name you'd like to be called, and the avatar uses it in about a third of its lines. The name is not sent to Claude.
 - **Historical data** shows 7 or 30 days of tasks, the share finished in time, hours per day and your last 20 completed tasks under their dates, each day with its total time. **Delete all data** there clears every day's counts, times and tasks, after asking once. Recent tasks and the queue stay.
 - The stopwatch opens a built-in list of 136 common tasks in 10 groups, from self-care and chores to admin, study and hobbies, each with a typical time. It needs no estimate from Claude.
@@ -23,7 +23,7 @@ A Home screen widget for the Claude app on Android. Type a task, set the minutes
 - **Add task** saves tasks in a queue for later, and the key beside it opens the queue. **Add next** there puts a task at the top, so it is first up. Tap a task to load it, the x to remove it, or the arrows to move it up or down. Long names show in full there. A task you back out of returns to the queue.
 - Tap the avatar to change only the avatar, or its line for another line. A long task name is cut to one line before a round: tap it to read on.
 - **Pause** stops the clock, and an undo arrow takes back a mistaken tap.
-- **Change background** steps through the backgrounds: blue, shaded ones, pitch black, dark grey, tiles in five colours, or two palm street pictures.
+- **Change background** opens a gallery to scroll and tap: blue, shaded ones, pitch black, dark grey, tiles in five colours, or two palm street pictures.
 
 ## Get it on your phone
 
@@ -52,12 +52,13 @@ If Claude can't open the link, download [widget.js](widget.js) and [widget.json]
 - The countdown ticks every second. The bar of blocks moves only when the phone redraws the widget, which Android can hold back, so it can stall and then catch up, most of all with Battery Saver on. A tap on the widget, away from its buttons, brings it up to date.
 - The widget can't ring or vibrate when time is up.
 - Your counts and history are saved on your phone only. They don't sync, and signing out or deleting the widget clears them.
-- The round pictures load from this repository, so they need a connection the first time.
+- The round pictures and the home view lines load from this repository, so they need a connection the first time. The widget reads the lines again about twice a day, and sends nothing with that.
 
 ## What's in this repo
 
 - `widget.js`: the widget's code
 - `widget.json`: its name, look and settings
+- `quotes.json`: the lines for the home view. Add, change or remove lines here (10 to 98 characters each, up to 200 lines), and every copy of the Android widget picks them up
 - `ios/`: the iPhone version, `widget.js` and `widget.json`. iPhone widgets can't take typed text, so you pick the minutes with less and more or tap Choose task for the same list of common tasks. It has no Recent tasks, no queue and no estimates from Claude. Its history lists completed tasks under their dates with a total per day, and Delete all data is the pink bin beside that list (in the medium size, at the top of the history). It also has Lock Screen sizes.
 - `avatars/`: the 17 round pictures, and `sheet17.jpg`, which holds all of them for the widget (`sheet.jpg` is for copies made before the last 2 were added)
 - `walls/tiles.png`: the tile texture behind the tile backgrounds
