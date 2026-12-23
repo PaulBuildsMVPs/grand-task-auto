@@ -73,17 +73,11 @@ Family and friends|Text a friend 3|Call family 20|Coffee catch-up 60|Write a car
 Health and hobbies|Stretch 10|Walk 30|Run 30|Gym session 60|Yoga 30|Bike ride 45|Swim 45|Meditate 10|Journal 10|Read a book 30|Draw or paint 45|Practise music 30|Knit or sew 45|Puzzle 30|Play a game 45|Watch an episode 45`
  .split("\n").map(line => { const [name, ...rest] = line.split("|"); return { name, tasks: rest.map(t => [t.replace(/ \d+$/, ""), +t.match(/\d+$/)[0]]) }; });
 const isMinutes = x => /\d/.test(x) && x.trim().length < 40;
-const QUOTES = ["Keep going.", "Believe in yourself.", "Take a real stab at it.", "Give it a good crack.", "One step, then the next.", "You've got this.", "Stay with it.", "Small wins add up.", "Done beats perfect.", "Eyes on the finish.",
- "Just this one thing.", "Make a start, keep at it.", "Steady hands, steady pace.", "Closer than you think.", "Back yourself.", "Chip away at it.", "Head down, nearly there.", "Future you says thanks.", "Beat your own clock.", 
- "Finish what you started.", "Have a proper go.", "Keep the ball rolling.", "This is the hard bit. Push on.", "One task. Full focus.", "Trust yourself on this one.", "Show the clock who's boss.", "Good effort. More of that.",
- "Breathe, then carry on.", "You've done harder things.", "Make it count.", "Momentum is on your side.", "Get it done, then rest.", "Crack on.", "Bit by bit.", 
- "Love your work.", "You're doing great.", "Proud of you for starting.", "Good on you. Keep it up.", "Look at you go.", "That's the spirit.", "You're on a roll.", "I'm in your corner.", "Nice one. Keep it rolling.", "You make it look easy.",
- "A journey of a thousand miles begins with a single step.", "Well begun is half done.", "Little by little, a little becomes a lot.", "Rome wasn't built in a day.", "Slow and steady wins the race.", "Fall seven times, stand up eight.", "Where there's a will, there's a way.",
- "One thing at a time, and that done well.", "The hardest part was starting, and you've done that.", "Every minute on it makes it a minute smaller.", "It does not matter how slowly you go as long as you do not stop.", "Never put off till tomorrow what you can do today.", "You only have to do the next small bit.", "Do what you can, with what you have, where you are."];
-// The home view has room for longer lines. They come from a file of the repo. These stand in until it is there.
+const QUOTES = ["Keep going.", "You've got this.", "Stay with it.", "Small wins add up.", "Done beats perfect.", "Steady hands, steady pace.", "Closer than you think.", "Back yourself.", "Have a proper go.", "Breathe, then carry on.", "Make it count.", "Crack on.", "Bit by bit.", "Love your work.", "Look at you go.", "I'm in your corner."];
+// The lines come from a file of the repo. These stand in until it is there. The home view has room for longer ones.
 const HOME = ["Build the rough version first. It shows you what to fix.", "Ten focused minutes can beat an hour of half trying.", "Open the file. That's the whole first step.", "Text someone you miss. You don't need a reason."], LINES = "https://raw.githubusercontent.com/PaulBuildsMVPs/grand-task-auto/main/quotes.json";
 const PALS = ["Hey @, did you get a haircut? Love your hair!", "G'day @, great to see you again.", "Love your work @!"];   // @ is the name
-const CHEERS = ["Keep it up @.", "Hey @, you've got this.", "Stay with it @.", "Nice work @.", "You're doing great @.", "Go on @. Bit by bit.", "I'm in your corner @.", "One step at a time @."];
+const CHEERS = ["Keep it up @.", "Hey @, you've got this.", "Stay with it @."];
 const CAPPED = ["30\xA0auto-estimates/day: reached", "Limit reached"];
 const VAGUE = ["Unable to estimate duration due to limited information", "Unable to estimate: limited information", "Unable to estimate"], AWAY = ["No answer from Claude. Try again", "No answer, try again", "No answer"];
 const pad = n => String(n).padStart(2, "0");
@@ -198,14 +192,14 @@ const timesView = (ctx, s) => { const narrow = ctx.width < 240, c = COMMON[(s.ca
   : itemsIndexed(COMMON, { key: (i, c) => c.name }, (i, c) => line(action("times", { c: i + 1 }), name(c.name), Icon("caretRight", M.size(20), { tint: K.soft }))))); };
 
 widget = {
- // phase: idle, ready, run. log, spent: by day. tasks: the last 20. asked: when the last 30 estimates were. ai: the last one. lines, pals: from quotes.json, got: when.
- initialState: { phase: "idle", task: "", est: 0, by: "you", start: 0, end: 0, last: null, log: {}, help: null, hold: 0, late: false, spent: {}, tasks: [], view: "main", span: 7, page: 0, face: 0, skip: 0, wiped: null, seed: 0, memo: [], wall: 13, asked: null, miss: 0, queue: [], qn: 0, from: 0, sure: false, ai: null, cat: 0, roll: 0, who: "", lines: null, pals: null, got: 0 },
- refreshMinutes: 60, leftOut: { small: ["less", "more", "pause", "zero", "history", "back", "span", "older", "later", "face", "cheer", "recent", "pick", "forget", "clearRecent", "wall", "stay", "queue", "next", "drop", "move", "erase", "times", "take", "roll", "challenge", "menu", "profile", "nameless", "shuffle", "resume", "walls"], wide: ["roll"], tall: ["roll"], large: ["roll"] },
- // Loads the home lines, about twice a day. It asks for 1 public file and sends nothing with it.
+ // phase: idle, ready, run. log, spent: by day. tasks: the last 20. asked: when the last 30 estimates were. ai: the last one. lines, pals, runs, hype: from quotes.json, got: when. ask: the avatar asks for a name, hi: when it last did, met: when it got one.
+ initialState: { phase: "idle", task: "", est: 0, by: "you", start: 0, end: 0, last: null, log: {}, help: null, hold: 0, late: false, spent: {}, tasks: [], view: "main", span: 7, page: 0, face: 0, skip: 0, wiped: null, seed: 0, memo: [], wall: 13, asked: null, miss: 0, queue: [], qn: 0, from: 0, sure: false, ai: null, cat: 0, roll: 0, who: "", lines: null, pals: null, got: 0, runs: null, hype: null, ask: true, hi: 0, met: 0 },
+ refreshMinutes: 60, leftOut: { small: ["less", "more", "pause", "zero", "history", "back", "span", "older", "later", "face", "cheer", "recent", "pick", "forget", "clearRecent", "wall", "stay", "queue", "next", "drop", "move", "erase", "times", "take", "roll", "challenge", "menu", "profile", "nameless", "shuffle", "resume", "walls", "shy"], wide: ["roll"], tall: ["roll"], large: ["roll"] },
+ // Loads the lines, about twice a day. It asks for 1 public file and sends nothing with it.
  async load(ctx) {
   const s = sync(ctx);
-  if (s.pals && ctx.now - s.got < 4e7) return;
-  try { const r = await fetch(LINES), all = r.ok ? await r.json() : {}, good = t => (Array.isArray(t) ? t : []).filter(t => typeof t === "string" && t.length > 9 && t.length < 99).slice(0, 200).join("|"); s.lines = good(all.home) || s.lines; s.pals = good(all.friends) || s.pals; s.got = ctx.now; } catch (e) {}
+  if (s.hype && ctx.now - s.got < 4e7) return;
+  try { const r = await fetch(LINES), all = r.ok ? await r.json() : {}, good = t => (Array.isArray(t) ? t : []).filter(t => typeof t === "string" && t.length > 3 && t.length < 99).slice(0, 200).join("|"); s.lines = good(all.home) || s.lines; s.pals = good(all.friends) || s.pals; s.runs = good(all.task) || s.runs; s.hype = good(all.cheers) || s.hype; s.got = ctx.now; } catch (e) {}
  },
  timeline(ctx) {
   const s = settle(ctx.state, ctx.now, ctx.timeZone), marks = [];
@@ -219,7 +213,7 @@ widget = {
   add(ctx, a) {
    const s = sync(ctx);
    const text = String(a?.text ?? "").trim().replace(/\s+/g, " ");
-   if (a?.p && text) { if (text.length > 24) throw new Error("Use 24 letters or fewer"); s.who = text; return; }
+   if (a?.p && text) { if (text.length > 24) throw new Error("Use 24 letters or fewer"); Object.assign(s, { who: text, ask: false, hi: ctx.now, met: ctx.now }); return; }
    if (a?.q && text) { if (isFull(s)) throw new Error("The queue is full"); const all = s.queue ?? [], one = [(s.qn = (s.qn ?? 0) + 1), text]; s.queue = a.q === 2 ? [one, ...all] : [...all, one]; return; }
    if (!text || s.phase === "run") throw new Error(text ? "A task is running" : "No task");
    begin(s, text, a?.est ?? FIRST, ctx.now); s.from = a?.id ?? 0;
@@ -284,7 +278,8 @@ widget = {
   resume(ctx) { widget.actions.undo(ctx); },
   menu(ctx) { ctx.state.view = "menu"; },
   profile(ctx) { ctx.state.view = "profile"; },
-  nameless(ctx) { ctx.state.who = ""; },
+  nameless(ctx) { Object.assign(ctx.state, { who: "", ask: false, hi: ctx.now }); },
+  shy(ctx) { Object.assign(ctx.state, { ask: false, hi: ctx.now }); },
   span(ctx) { Object.assign(ctx.state, { span: ctx.state.span === 30 ? 7 : 30, page: 0 }); },
   older(ctx) { const s = ctx.state, span = s.span === 30 ? 30 : 7, page = s.page ?? 0, today = dayNow(ctx); if (today - (page + 1) * span >= oldest(s, today)) s.page = page + 1; },
   later(ctx) { ctx.state.page = max(0, (ctx.state.page ?? 0) - 1); },
@@ -329,7 +324,7 @@ widget = {
   const toBell = s.end - (s.hold || ctx.now), word = paused ? "paused" : late ? "over" : "left";
   const heroOf = (room, most = 34, tight = false, m = M) => {
    const beside = text => soft(text, M.alignByBaseline()), line = tight ? M.alignByBaseline() : m;
-   if (run) { const hours = floor(Math.abs(toBell) / 3600000), far = late && hours >= 10, shape = far ? hours + " h" : hours ? "0:00:00" : "00:00", size = heroSize(shape, room - (tight ? word.length * 7 + 8 : 0), most), ink = late ? RED : K.ink;
+   if (run) { const hours = floor(Math.round(Math.abs(toBell) / 1000) / 3600), far = late && hours >= 10, shape = far ? hours + " h" : hours ? "0:00:00" : "00:00", size = heroSize(shape, room - (tight ? word.length * 7 + 8 : 0), most), ink = late ? RED : K.ink;
     const time = far || paused ? say(far ? shape : ticks(Math.abs(toBell)), size, BOLD, ink, line, tnum) : Chronometer(line, { base: s.end, countDown: !late, fontSize: size, fontWeight: BOLD, color: ink, fontFamily: FontFamily.Default });
     return tight ? Row(m, time, side(6), beside(word)) : time; }
    if (ready) return Row(m, say(s.est, heroSize("120", room - 30, most), BOLD, K.ink, M.alignByBaseline(), tnum), side(6), beside("min"));
@@ -345,19 +340,21 @@ widget = {
    search: for (const each of forms) for (const z of sizes) if ((widthOf("W:L:", z) + widthOf(each[0] + "" + each[1], z)) * 1.08 + 20 <= room) { n = z; form = each; break search; }
    return Row(MID, cell("W:", form[0], GREEN, n), side(12), cell("L:", form[1], RED, n)); };
   // What the picture says: a notice after a challenge that gave no minutes, the result for half an hour after a task, else a line of the list that fits. At home 3 in 10 are a friend's.
-  const turn = run ? max(0, floor(((s.hold || ctx.now) - s.end) / STEP) + 24) : 0, nth = (s.seed ?? 0) + turn + (s.skip ?? 0), face = (s.face ?? 0) % FACES, over = last && !last.seen && ctx.now < shownTill(last) ? last : null;
+  const turn = run ? max(0, floor(((s.hold || ctx.now) - s.end) / STEP) + 24) : 0, nth = (s.seed ?? 0) + turn + (s.skip ?? 0), face = (s.face ?? 0) % FACES, over = last && !last.seen && ctx.now < shownTill(last) ? last : null, asks = !small && !live && !over && !s.who && s.ask !== false && h >= 118;
   const used = over && (over.used ?? Math.round((over.at - over.start) / 1000)), cry = over && (over.won ? "Made it" : "Too slow") + (s.who && nth % 2 ? " " + s.who : "") + "! ", took = over && (used < 0 ? "not finished in " : clock(used * 1000) + " of ") + over.est + " min";
   const told = (room, high, most) => { const held = texts => { const out = []; for (const text of texts) for (const size of live ? [15, 13] : [15, 13, 12]) { const lines = wrap(text, size, room * (hot ? 0.95 : 0.92)); if (lines && lines.length <= most && lines.length * size * 1.3 * f <= high) { out.push({ lines, size }); break; } } return out; };
    if (hot || over) return held(hot ? capped : [cry + over.task + ": " + took + ".", cry + took[0].toUpperCase() + took.slice(1) + ".", cry.trim(), over.won ? "Won!" : "Slow!"])[0];
+   if (s.who && ctx.now - s.met < STEP) return held(["Lovely to meet you " + s.who + "!", "Hi " + s.who + "!"])[0];
+   if (asks) return held([(s.hi ? "Hey, I still don't know your name." : "G'day and welcome!") + " What should I call you?", "What should I call you?", "Your name?"])[0];
    const named = t => (s.who ? t.replace("@", () => s.who) : t.replace(" @", "")), n = mixed(floor(ctx.now / STEP) + nth * 7919), split = (t, own) => t?.split("|") ?? own;
-   const kind = live ? s.who && nth % 3 === 1 && CHEERS : n % 10 < 3 && split(s.pals, PALS), called = kind ? held(kind.map(named)) : [], own = called.length || live ? [] : held(split(s.lines, HOME)), list = called.length ? called : own.length ? own : held(QUOTES);
+   const kind = live ? s.who && nth % 3 === 1 && split(s.hype, CHEERS) : n % 10 < 3 && split(s.pals, PALS), called = kind ? held(kind.map(named)) : [], tasks = split(s.runs, QUOTES), own = called.length ? [] : held(live ? tasks : split(s.lines, HOME)), list = called.length ? called : own.length ? own : held(tasks);
    return list[(live ? (called.length ? floor(nth / 3) : s.who ? nth - floor((nth + 1) / 3) : nth) : floor(n / 10)) % list.length]; };
   const bubble = (q, fill, ink, tail = true) => Box(tail ? Canvas(M.size(13, 14), { viewport: [13, 14] }, d => d.drawPath({ path: Path("M1.6 0 L13 0 L13 14 Q9 11 0.6 2.4 Q-0.6 0.6 1.6 0 Z"), color: fill })) : null,
    Box(M.padding({ start: tail ? 8 : 0 }).background(fill, RoundedCornerShape({ topStart: tail ? 0 : 12, topEnd: 12, bottomEnd: 12, bottomStart: 12 })).padding({ horizontal: 10, vertical: 6 }), Text(q.lines.join("\n"), { fontSize: q.size, lineHeight: q.size * 1.3, fontWeight: MED, color: ink, letterSpacing: 0, maxLines: q.lines.length })));
   const cheer = (room, high, m, most = 4) => { const under = !live && room < 180 && high > 74, stack = !live && !under && high > 77, q = told(room - (hot ? 22 : under ? 20 : live || stack ? 72 : 104), high - 12 - (under ? 46 : 0), most);
    if (hot) return Row(m, MID, q ? bubble(q, K.box, K.ink, false) : null);
    const pic = Box(M.size(40).clip(CircleShape).clickable(action("face")), CEN, Image(SHEET, M.requiredSize(240, 120).absoluteOffset((2.5 - face % 6) * 40, (1 - floor(face / 6)) * 40), { contentScale: ContentScale.FillBounds, contentDescription: "Avatar " + (face + 1) + " of " + FACES + ". A tap shows the next one" }));
-   const says = q ? Box((under ? FILL.height(high - 46) : ONE.fillMaxHeight()).clickable(action("cheer")), over ? bubble(q, over.won ? GREEN : RED, "#111E3B", !under) : bubble(q, K.band, K.onBand, !under)) : slack();
+   const says = q ? Box((under ? FILL.height(high - 46) : ONE.fillMaxHeight()).clickable(asks ? action("add", { p: 1 }) : action("cheer")), over ? bubble(q, over.won ? GREEN : RED, "#111E3B", !under) : bubble(q, K.band, K.onBand, !under)) : slack();
    const mix = live ? null : tapKey("shuffle", "Another avatar and another line", "shuffle");
    return under ? Column(m, down(6), Row(FILL, MID, pic, slack(), mix), says) : Row(m, stack ? Column({ ...down(5), horizontalAlignment: Alignment.CenterHorizontally }, pic, mix) : pic, side(4), says, stack ? null : mix); };
   const bar = run ? LinearProgressIndicator(FILL.height(12).clip(CircleShape).semantics(tell("Time used")), !paused && !late ? { during: [s.start, s.end], color: K.accent, trackColor: K.track }
@@ -371,9 +368,11 @@ widget = {
     both ? [Box(M.size(1, 32).background(K.line)), Box(M.size(32).clickable(action("times")), CEN, watch("Common tasks and their times"))] : null); };
   const second = room => ready ? Column(FILL, down(6), steps(room), dare(room))
    : Row(FILL.height(32).clip(CircleShape).clickable(action("pause")), MID, Box(M.size(32).background(K.box, CircleShape), CEN, Icon(paused ? "playFilled" : "pauseFilled", M.size(20), { tint: K.ink })), side(8), say(paused ? "Continue" : "Pause", 13, MED, K.ink));
-  const main = (m, room, high = 40, canHold = true) => { const [text, act, icon] = paused && !canHold ? [pick(room - 36, 15, "Continue", "Go on"), "pause", "playFilled"] : run ? [fit(room - 28, 15, "I\u0027m finished", "Finished", "Done"), "done"] : ready ? ["Start", "start", "playFilled"] : [fit(room - 28, 15, "Next task", "Next"), !small && queue.length ? "next" : "add"];
+  const main = (m, room, high = 40, canHold = true) => { if (asks) return pill(fit(room - 28, 15, "Add your name", "Add name", "Name"), action("add", { p: 1 }), "#5A8AF0", "#FFFFFF", m, high);
+   const [text, act, icon] = paused && !canHold ? [pick(room - 36, 15, "Continue", "Go on"), "pause", "playFilled"] : run ? [fit(room - 28, 15, "I\u0027m finished", "Finished", "Done"), "done"] : ready ? ["Start", "start", "playFilled"] : [fit(room - 28, 15, "Next task", "Next"), !small && queue.length ? "next" : "add"];
    return pill(text, action(act), "#5A8AF0", "#FFFFFF", m, high, room >= text.length * 9 + 70 ? icon : null); };
-  const line = () => Box(M.size(18, 2).background(K.ink, CircleShape)), lane = (room, high, m = FILL) => { const full = isFull(s), part = (m, act, on, kid) => Box(m.fillMaxHeight().background(Color(0x40FFFFFF)).clickable(act, { enabled: on }), CEN, kid);
+  const line = () => Box(M.size(18, 2).background(K.ink, CircleShape)), lane = (room, high, m = FILL) => { if (asks) return pill("Not now", action("shy"), Color(0x40FFFFFF), K.ink, m, high);
+   const full = isFull(s), part = (m, act, on, kid) => Box(m.fillMaxHeight().background(Color(0x40FFFFFF)).clickable(act, { enabled: on }), CEN, kid);
    return Row(m.height(high).clip(CircleShape), across(2), part(ONE, action("add", { q: 1 }), !full, say(full ? fit(room - 66, 15, "Queue full", "Full") : fit(room - 66, 15, "Add task", "Add"), 15, BOLD, K.ink)),
     part(M.width(44), action("queue"), true, Column(M.semantics(tell("Queue, " + queue.length + (queue.length === 1 ? " task" : " tasks"))), down(3), Box(M.size(18, 7).border(2, K.ink, CircleShape)), line(), line()))); };
   const burger = Box(M.size(20).requiredSize(32).clickable(action("menu")), CEN, Column(M.semantics(tell("Menu")), down(4), line(), line(), line())), first = queue[0]?.[1], upNext = (lines, m = M) => say(first ?? "Nothing queued", 13, first ? MED : REG, first ? K.ink : K.soft, m, { maxLines: lines });
@@ -417,3 +416,5 @@ widget = {
    : [head, alone ? [gap(12), ghost("Undo", "resume")] : null, said, showNext ? [gap(12), soft("Next:"), upNext(1)] : null, strip, slack(), main(FILL, w, high), gap(8), lane(w, high)]));
  },
 };
+// A week after the last time, the next tap brings the question back.
+for (const [name, run] of Object.entries(widget.actions)) widget.actions[name] = (ctx, a) => { const s = ctx.state, out = run(ctx, a); if (name !== "add") s.met = 0; if (!s.who && s.ask === false && ctx.now - s.hi > 7 * DAY) s.ask = true; return out; };
